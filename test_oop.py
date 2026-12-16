@@ -1,0 +1,72 @@
+
+from models.book import Book
+from models.member import Member
+from models.library import Library
+
+
+# Create a library object
+library = Library("LibraHub Library")
+
+
+# Create book objects
+book1 = Book(
+    1,
+    "Python Programming",
+    "John Smith",
+    "ISBN001"
+)
+
+book2 = Book(
+    2,
+    "Clean Code",
+    "Robert Martin",
+    "ISBN002"
+)
+
+
+# Create a member object
+member1 = Member(
+    101,
+    "Kasun Perera",
+    "kasun@example.com"
+)
+
+
+# Add books and register member
+print("Add book 1:", library.add_book(book1))
+print("Add book 2:", library.add_book(book2))
+
+print(
+    "Register member:",
+    library.register_member(member1)
+)
+
+
+# Borrow a book
+print(
+    "Borrow book:",
+    library.borrow_book(101, 1)
+)
+
+
+# Display information
+print("\nBOOK DETAILS")
+library.display_books()
+
+print("\nMEMBER DETAILS")
+library.display_members()
+
+
+# Return the book
+print(
+    "\nReturn book:",
+    library.return_book(101, 1)
+)
+
+
+# Display updated information
+print("\nUPDATED BOOK DETAILS")
+library.display_books()
+
+print("\nUPDATED MEMBER DETAILS")
+library.display_members()
