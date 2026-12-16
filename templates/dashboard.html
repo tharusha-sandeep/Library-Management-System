@@ -3,8 +3,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>LibraHub | Dashboard</title>
 
@@ -14,32 +13,187 @@
 
 <body>
 
-    <div class="container">
+<div class="layout">
 
-        <h1>Welcome to LibraHub 📚</h1>
+    <!-- Sidebar -->
+    <aside class="sidebar">
 
-        <p>Library Management System</p>
-
-        <div class="dashboard">
-            <div class="card">
-                <h3>Total Books</h3>
-                <h2>2,450</h2>
-            </div>
-
-            <div class="card">
-                <h3>Total Members</h3>
-                <h2>850</h2>
-            </div>
-
-            <div class="card">
-                <h3>Borrowed Books</h3>
-                <h2>125</h2>
-            </div>
+        <div class="logo">
+            <span>📚</span>
+            <h2>LibraHub</h2>
         </div>
 
-    </div>
+        <p class="menu-title">MAIN MENU</p>
+
+        <nav>
+            <a href="/" class="nav-link active">▦ Dashboard</a>
+            <a href="#" class="nav-link">📖 Books</a>
+            <a href="#" class="nav-link">👥 Members</a>
+            <a href="#" class="nav-link">🔄 Borrow & Return</a>
+            <a href="#" class="nav-link">📋 Borrowing History</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="#" class="nav-link">⚙ Settings</a>
+            <a href="#" class="nav-link">↪ Logout</a>
+        </div>
+
+    </aside>
+
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Dashboard</h1>
+                <p>Welcome back! Here's your library overview.</p>
+            </div>
+
+            <div class="admin-profile">
+                <div class="avatar">A</div>
+                <div>
+                    <strong>Administrator</strong>
+                    <small>Library Admin</small>
+                </div>
+            </div>
+        </header>
+
+
+        <!-- Statistics -->
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <div class="stat-icon blue">📚</div>
+                <p>Total Books</p>
+                <h2>2,450</h2>
+                <small>Books in the library</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon purple">👥</div>
+                <p>Total Members</p>
+                <h2>850</h2>
+                <small>Registered members</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon orange">📖</div>
+                <p>Borrowed Books</p>
+                <h2>125</h2>
+                <small>Currently borrowed</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon green">✓</div>
+                <p>Available Books</p>
+                <h2>2,325</h2>
+                <small>Ready to borrow</small>
+            </div>
+
+        </section>
+
+
+        <!-- Recent Activity -->
+        <section class="content-card">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Recent Borrowing Activity</h2>
+                    <p>Latest book transactions</p>
+                </div>
+
+                <a href="#">View all →</a>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Member</th>
+                            <th>Book Title</th>
+                            <th>Borrow Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td>John Silva</td>
+                            <td>Python Programming</td>
+                            <td>15 Dec 2026</td>
+                            <td><span class="status borrowed">Borrowed</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>Sarah Perera</td>
+                            <td>Clean Code</td>
+                            <td>14 Dec 2026</td>
+                            <td><span class="status returned">Returned</span></td>
+                        </tr>
+
+                        <tr>
+                            <td>David Fernando</td>
+                            <td>Database Systems</td>
+                            <td>13 Dec 2026</td>
+                            <td><span class="status borrowed">Borrowed</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+
+        <!-- Bottom Section -->
+        <section class="bottom-grid">
+
+            <div class="content-card">
+                <h2>Quick Actions</h2>
+                <p class="section-description">
+                    Common library management tasks
+                </p>
+
+                <div class="quick-actions">
+                    <a href="#" class="action-button">＋ Add New Book</a>
+                    <a href="#" class="action-button">＋ Register Member</a>
+                    <a href="#" class="action-button">↗ Borrow a Book</a>
+                    <a href="#" class="action-button">↩ Return a Book</a>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <h2>Library Overview</h2>
+                <p class="section-description">Current book availability</p>
+
+                <div class="overview-item">
+                    <span>Available Books</span>
+                    <strong>2,325</strong>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+
+                <div class="overview-item">
+                    <span>Borrowed Books</span>
+                    <strong>125</strong>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill borrowed-fill"></div>
+                </div>
+            </div>
+
+        </section>
+
+        <footer>
+            © 2026 LibraHub. Library Management System.
+        </footer>
+
+    </main>
+
+</div>
 
 </body>
 </html>
-
-
