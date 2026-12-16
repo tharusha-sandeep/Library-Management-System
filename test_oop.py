@@ -1,3 +1,4 @@
+from models.library_item import LibraryItem
 from models.reference_book import ReferenceBook
 from models.book import Book
 from models.member import Member
@@ -98,3 +99,24 @@ library.add_book(reference_book)
 
 print("\nTrying to borrow a reference book:")
 print(library.borrow_book(101, 4))
+
+
+
+print("\nABSTRACTION TEST")
+
+try:
+    item = LibraryItem()
+except TypeError as error:
+    print("Cannot create LibraryItem directly.")
+    print("Reason:", error)
+
+
+book = Book(
+    5,
+    "Learning Python",
+    "Mark Lutz",
+    "ISBN005"
+)
+
+print("\nCreating a Book object:")
+print(book.display_info())

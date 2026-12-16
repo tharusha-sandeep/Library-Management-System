@@ -1,4 +1,7 @@
-class Book:
+from models.library_item import LibraryItem
+
+
+class Book(LibraryItem):
 
     def __init__(self, book_id, title, author, isbn):
         self.book_id = book_id
