@@ -1,4 +1,4 @@
-
+from models.reference_book import ReferenceBook
 from models.book import Book
 from models.member import Member
 from models.library import Library
@@ -70,3 +70,31 @@ library.display_books()
 
 print("\nUPDATED MEMBER DETAILS")
 library.display_members()
+
+
+print("\nINHERITANCE AND POLYMORPHISM TEST")
+
+normal_book = Book(
+    3,
+    "Introduction to Python",
+    "John Smith",
+    "ISBN003"
+)
+
+reference_book = ReferenceBook(
+    4,
+    "Oxford Dictionary",
+    "Oxford Editors",
+    "ISBN004"
+)
+
+print("Normal book borrowing:")
+print(normal_book.borrow())
+
+print("\nReference book borrowing:")
+print(reference_book.borrow())
+
+library.add_book(reference_book)
+
+print("\nTrying to borrow a reference book:")
+print(library.borrow_book(101, 4))
