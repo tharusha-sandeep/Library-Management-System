@@ -115,17 +115,15 @@ class BookRepository:
             connection.close()
 
     @staticmethod
-    def delete_book(book_id):
 
+    def delete_book(book_id):
         connection = get_connection()
 
         try:
-            cursor = connection.cursor()
-
-            cursor.execute("""
-                DELETE FROM books
-                WHERE book_id = ?
-            """, (book_id,))
+            cursor = connection.execute(
+                "DELETE FROM books WHERE book_id = ?",
+                (book_id,)
+            )
 
             connection.commit()
 

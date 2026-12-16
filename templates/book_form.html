@@ -1,0 +1,146 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {% if book %}
+            LibraHub | Edit Book
+        {% else %}
+            LibraHub | Add Book
+        {% endif %}
+    </title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <span>📚</span>
+            <h2>LibraHub</h2>
+        </div>
+
+        <p class="menu-title">MAIN MENU</p>
+
+        <nav>
+            <a href="/" class="nav-link">▦ Dashboard</a>
+            <a href="/books" class="nav-link active">📖 Books</a>
+            <a href="#" class="nav-link">👥 Members</a>
+            <a href="#" class="nav-link">🔄 Borrow & Return</a>
+            <a href="#" class="nav-link">📋 Borrowing History</a>
+        </nav>
+
+    </aside>
+
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                {% if book %}
+                    <h1>Edit Book</h1>
+                    <p>Update book information.</p>
+                {% else %}
+                    <h1>Add New Book</h1>
+                    <p>Add a book to your library collection.</p>
+                {% endif %}
+            </div>
+
+        </header>
+
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+
+        <section class="content-card">
+
+            <form method="POST">
+
+                <div>
+                    <label for="title">Book Title</label>
+
+                    <input
+                        type="text"
+                        id="title"
+                        name="title"
+                        placeholder="Enter book title"
+                        value="{{ book.title if book else '' }}"
+                        required
+                    >
+                </div>
+
+
+                <div>
+                    <label for="author">Author</label>
+
+                    <input
+                        type="text"
+                        id="author"
+                        name="author"
+                        placeholder="Enter author name"
+                        value="{{ book.author if book else '' }}"
+                        required
+                    >
+                </div>
+
+
+                <div>
+                    <label for="isbn">ISBN</label>
+
+                    <input
+                        type="text"
+                        id="isbn"
+                        name="isbn"
+                        placeholder="Enter ISBN"
+                        value="{{ book.isbn if book else '' }}"
+                        required
+                    >
+                </div>
+
+
+                <button type="submit">
+
+                    {% if book %}
+                        Update Book
+                    {% else %}
+                        Add Book
+                    {% endif %}
+
+                </button>
+
+                <a href="{{ url_for('books') }}">
+                    Cancel
+                </a>
+
+            </form>
+
+        </section>
+
+
+        <footer>
+            © 2026 LibraHub. Library Management System.
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>
