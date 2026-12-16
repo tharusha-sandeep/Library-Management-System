@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -44,7 +45,9 @@
     <!-- Main Content -->
     <main class="main-content">
 
+        <!-- Topbar -->
         <header class="topbar">
+
             <div>
                 <h1>Dashboard</h1>
                 <p>Welcome back! Here's your library overview.</p>
@@ -52,62 +55,88 @@
 
             <div class="admin-profile">
                 <div class="avatar">A</div>
+
                 <div>
                     <strong>Administrator</strong>
                     <small>Library Admin</small>
                 </div>
             </div>
+
         </header>
 
 
         <!-- Statistics -->
         <section class="stats-grid">
 
+            <!-- Total Books -->
             <div class="stat-card">
+
                 <div class="stat-icon blue">📚</div>
-                <p>Total Books</p>
-                <h2>2,450</h2>
+
+                <h2>{{ total_books }}</h2>
+
                 <small>Books in the library</small>
+
             </div>
 
+
+            <!-- Total Members -->
             <div class="stat-card">
+
                 <div class="stat-icon purple">👥</div>
-                <p>Total Members</p>
-                <h2>850</h2>
+
+                <h2>{{ total_members }}</h2>
+
                 <small>Registered members</small>
+
             </div>
 
+
+            <!-- Borrowed Books -->
             <div class="stat-card">
+
                 <div class="stat-icon orange">📖</div>
-                <p>Borrowed Books</p>
-                <h2>125</h2>
+
+                <h2>{{ borrowed_books }}</h2>
+
                 <small>Currently borrowed</small>
+
             </div>
 
+
+            <!-- Available Books -->
             <div class="stat-card">
+
                 <div class="stat-icon green">✓</div>
-                <p>Available Books</p>
-                <h2>2,325</h2>
+
+                <h2>{{ available_books }}</h2>
+
                 <small>Ready to borrow</small>
+
             </div>
 
         </section>
 
 
-        <!-- Recent Activity -->
+        <!-- Recent Borrowing Activity -->
         <section class="content-card">
 
             <div class="section-heading">
+
                 <div>
                     <h2>Recent Borrowing Activity</h2>
                     <p>Latest book transactions</p>
                 </div>
 
                 <a href="#">View all →</a>
+
             </div>
 
+
             <div class="table-wrapper">
+
                 <table>
+
                     <thead>
                         <tr>
                             <th>Member</th>
@@ -117,29 +146,59 @@
                         </tr>
                     </thead>
 
+
                     <tbody>
-                        <tr>
-                            <td>John Silva</td>
-                            <td>Python Programming</td>
-                            <td>15 Dec 2026</td>
-                            <td><span class="status borrowed">Borrowed</span></td>
-                        </tr>
+
+                        {% for borrowing in recent_borrowings %}
 
                         <tr>
-                            <td>Sarah Perera</td>
-                            <td>Clean Code</td>
-                            <td>14 Dec 2026</td>
-                            <td><span class="status returned">Returned</span></td>
+
+                            <td>
+                                {{ borrowing.member_name }}
+                            </td>
+
+                            <td>
+                                {{ borrowing.book_title }}
+                            </td>
+
+                            <td>
+                                {{ borrowing.borrow_date }}
+                            </td>
+
+                            <td>
+
+                                {% if borrowing.return_date %}
+
+                                    <span class="status returned">
+                                        Returned
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="status borrowed">
+                                        Borrowed
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
                         </tr>
 
+                        {% else %}
+
                         <tr>
-                            <td>David Fernando</td>
-                            <td>Database Systems</td>
-                            <td>13 Dec 2026</td>
-                            <td><span class="status borrowed">Borrowed</span></td>
+                            <td colspan="4">
+                                No borrowing records found.
+                            </td>
                         </tr>
+
+                        {% endfor %}
+
                     </tbody>
+
                 </table>
+
             </div>
 
         </section>
@@ -148,47 +207,96 @@
         <!-- Bottom Section -->
         <section class="bottom-grid">
 
+
+            <!-- Quick Actions -->
             <div class="content-card">
+
                 <h2>Quick Actions</h2>
+
                 <p class="section-description">
                     Common library management tasks
                 </p>
 
                 <div class="quick-actions">
-                    <a href="#" class="action-button">＋ Add New Book</a>
-                    <a href="#" class="action-button">＋ Register Member</a>
-                    <a href="#" class="action-button">↗ Borrow a Book</a>
-                    <a href="#" class="action-button">↩ Return a Book</a>
+
+                    <a href="#" class="action-button">
+                        ＋ Add New Book
+                    </a>
+
+                    <a href="#" class="action-button">
+                        ＋ Register Member
+                    </a>
+
+                    <a href="#" class="action-button">
+                        ↗ Borrow a Book
+                    </a>
+
+                    <a href="#" class="action-button">
+                        ↩ Return a Book
+                    </a>
+
                 </div>
+
             </div>
 
+
+            <!-- Library Overview -->
             <div class="content-card">
+
                 <h2>Library Overview</h2>
-                <p class="section-description">Current book availability</p>
 
+                <p class="section-description">
+                    Current book availability
+                </p>
+
+
+                <!-- Available Books -->
                 <div class="overview-item">
+
                     <span>Available Books</span>
-                    <strong>2,325</strong>
+
+                    <strong>{{ available_books }}</strong>
+
                 </div>
+
 
                 <div class="progress-bar">
-                    <div class="progress-fill"></div>
+
+                    <div class="progress-fill"
+                         style="width: {{ (available_books / total_books * 100) if total_books else 0 }}%">
+                    </div>
+
                 </div>
 
+
+                <!-- Borrowed Books -->
                 <div class="overview-item">
+
                     <span>Borrowed Books</span>
-                    <strong>125</strong>
+
+                    <strong>{{ borrowed_books }}</strong>
+
                 </div>
 
+
                 <div class="progress-bar">
-                    <div class="progress-fill borrowed-fill"></div>
+
+                    <div class="progress-fill borrowed-fill"
+                         style="width: {{ (borrowed_books / total_books * 100) if total_books else 0 }}%">
+                    </div>
+
                 </div>
+
             </div>
 
         </section>
 
+
+        <!-- Footer -->
         <footer>
+
             © 2026 LibraHub. Library Management System.
+
         </footer>
 
     </main>
@@ -196,4 +304,5 @@
 </div>
 
 </body>
+
 </html>
