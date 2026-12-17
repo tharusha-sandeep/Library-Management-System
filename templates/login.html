@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LibraHub | Login</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="auth-body">
+
+<main class="auth-container">
+
+    <section class="auth-card">
+
+        <div class="auth-header">
+            <div class="auth-logo">
+                <span>📚</span>
+                <h1>LibraHub</h1>
+            </div>
+            <p>Sign in to manage your library system</p>
+        </div>
+
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+
+        <form method="POST"
+              action="{{ url_for('login') }}"
+              class="auth-form">
+
+            {{ form.hidden_tag() }}
+            <input type="hidden" name="next" value="{{ next_url }}">
+
+            <div class="form-group">
+                <label for="username">Username</label>
+                {{ form.username(
+                    id="username",
+                    placeholder="Enter your username",
+                    autocomplete="username",
+                    required=True
+                ) }}
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                {{ form.password(
+                    id="password",
+                    placeholder="Enter your password",
+                    autocomplete="current-password",
+                    required=True
+                ) }}
+            </div>
+
+            <button type="submit" class="primary-button auth-submit-button">
+                Log In
+            </button>
+
+        </form>
+
+
+        <p class="auth-footer">
+            © 2026 LibraHub. Library Management System.
+        </p>
+
+    </section>
+
+</main>
+
+</body>
+</html>

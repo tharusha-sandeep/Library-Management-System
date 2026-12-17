@@ -1,3 +1,4 @@
+import re
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -14,11 +15,45 @@ from models.member import Member
 from repositories.book_repository import BookRepository
 from repositories.borrowing_repository import BorrowingRepository
 from repositories.member_repository import MemberRepository
+from repositories.user_repository import UserRepository
+
+
+def _authenticate_test_client(client):
+    UserRepository.create_user("step15admin", "Step15Pass123!", role="admin")
+    login_html = client.get("/login").get_data(as_text=True)
+    csrf_token = re.search(
+        r'name="csrf_token"[^>]*value="([^"]+)"',
+        login_html,
+    ).group(1)
+    resp = client.post(
+        "/login",
+        data={
+            "username": "step15admin",
+            "password": "Step15Pass123!",
+            "csrf_token": csrf_token,
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    post_login_token = re.search(
+        r'name="csrf_token"[^>]*value="([^"]+)"',
+        resp.get_data(as_text=True),
+    ).group(1)
+
+    orig_post = client.post
+
+    def post_with_csrf(url, *args, **kwargs):
+        data = dict(kwargs.pop("data", {}) or {})
+        data.setdefault("csrf_token", post_login_token)
+        return orig_post(url, *args, data=data, **kwargs)
+
+    client.post = post_with_csrf
 
 
 def run_tests():
     flask_app.app.config["TESTING"] = True
     client = flask_app.app.test_client()
+    _authenticate_test_client(client)
 
     # Seed sample books and members
     book1_id = BookRepository.add_book(

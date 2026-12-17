@@ -1,15 +1,27 @@
 
+import functools
+import os
+import secrets
 import sqlite3
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urljoin, urlparse
 
+import click
 from flask import (
     Flask,
+    abort,
+    flash,
+    g,
+    redirect,
     render_template,
     request,
-    redirect,
-    url_for,
-    flash
+    session,
+    url_for
 )
+from flask_wtf import CSRFProtect, FlaskForm
+from flask_wtf.csrf import CSRFError
+from wtforms import PasswordField, StringField
+from wtforms.validators import DataRequired
 
 from database import initialize_database
 from models.book import Book
@@ -19,12 +31,259 @@ from repositories.dashboard_repository import DashboardRepository
 from repositories.book_repository import BookRepository
 from repositories.member_repository import MemberRepository
 from repositories.borrowing_repository import BorrowingRepository
+from repositories.user_repository import UserRepository
 
 
 app = Flask(__name__)
-app.secret_key = "librahub-development-key"
+
+secret_key = os.environ.get("SECRET_KEY") or os.environ.get("FLASK_SECRET_KEY")
+if not secret_key:
+    secret_key = secrets.token_hex(32)
+
+app.config["SECRET_KEY"] = secret_key
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=(
+        os.environ.get("SESSION_COOKIE_SECURE", "").lower() == "true"
+    ),
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=8)
+)
+
+csrf = CSRFProtect(app)
 
 initialize_database()
+
+
+class LoginForm(FlaskForm):
+    username = StringField("Username", validators=[DataRequired()])
+    password = PasswordField("Password", validators=[DataRequired()])
+
+
+def _is_safe_redirect_url(target):
+    if not target or target.startswith("//") or "\\" in target:
+        return False
+
+    ref_url = urlparse(request.host_url)
+    test_url = urlparse(urljoin(request.host_url, target))
+
+    return (
+        test_url.scheme in ("http", "https")
+        and ref_url.netloc == test_url.netloc
+    )
+
+
+def login_required(view):
+    @functools.wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if g.current_user is None:
+            flash("Please log in to access this page.", "error")
+            next_target = request.full_path.rstrip("?")
+            return redirect(url_for("login", next=next_target))
+        return view(*args, **kwargs)
+    return wrapped_view
+
+
+def role_required(required_role):
+    def decorator(view):
+        @functools.wraps(view)
+        def wrapped_view(*args, **kwargs):
+            if g.current_user is None:
+                flash("Please log in to access this page.", "error")
+                next_target = request.full_path.rstrip("?")
+                return redirect(url_for("login", next=next_target))
+            if g.current_user.get("role") != required_role:
+                abort(403)
+            return view(*args, **kwargs)
+        return wrapped_view
+    return decorator
+
+
+@app.before_request
+def load_logged_in_user():
+    user_id = session.get("user_id")
+    if user_id is None:
+        g.current_user = None
+    else:
+        user = UserRepository.get_user_by_id(user_id)
+        if user is None:
+            session.clear()
+            g.current_user = None
+        else:
+            g.current_user = user
+
+
+@app.context_processor
+def inject_current_user():
+    return {"current_user": getattr(g, "current_user", None)}
+
+
+@app.errorhandler(CSRFError)
+def handle_csrf_error(error):
+    flash("Invalid or expired security token. Please try again.", "error")
+    if getattr(g, "current_user", None) is None:
+        return render_template(
+            "login.html",
+            form=LoginForm(),
+            next_url=""
+        ), 400
+    return "Invalid or expired security token. Please refresh and try again.", 400
+
+
+@app.errorhandler(403)
+def handle_forbidden(error):
+    return "Access denied. Administrator privileges are required.", 403
+
+
+# -------------------------
+# Authentication
+# -------------------------
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+
+    if g.current_user is not None:
+        return redirect(url_for("dashboard"))
+
+    form = LoginForm()
+    raw_next = request.args.get("next") or request.form.get("next") or ""
+    safe_next = raw_next if _is_safe_redirect_url(raw_next) else ""
+
+    if request.method == "POST":
+
+        if form.validate_on_submit():
+            user = UserRepository.verify_user_credentials(
+                form.username.data,
+                form.password.data
+            )
+
+            if user is not None:
+                session.clear()
+                session.permanent = True
+                session["user_id"] = user["user_id"]
+                session["username"] = user["username"]
+                session["role"] = user["role"]
+
+                flash(f"Welcome back, {user['username']}!", "success")
+                return redirect(safe_next or url_for("dashboard"))
+
+            flash("Invalid username or password.", "error")
+        else:
+            flash("Please enter both username and password.", "error")
+
+    return render_template(
+        "login.html",
+        form=form,
+        next_url=safe_next
+    )
+
+
+@app.route("/logout", methods=["POST"])
+@login_required
+def logout():
+
+    session.clear()
+    flash("You have been logged out successfully.", "success")
+    return redirect(url_for("login"))
+
+
+def _prompt_validated_password(label):
+    password = click.prompt(
+        label,
+        hide_input=True,
+        confirmation_prompt=True
+    )
+    if len(password) < 8:
+        click.echo(
+            "Error: Password must be at least 8 characters long.",
+            err=True
+        )
+        raise click.Abort()
+    return password
+
+
+@app.cli.command("create-admin")
+def create_admin_command():
+    """Create an administrator account securely."""
+    username = click.prompt("Admin username", type=str).strip()
+    if not username:
+        click.echo("Error: Username cannot be empty.", err=True)
+        raise click.Abort()
+
+    if UserRepository.get_user_by_username(username) is not None:
+        click.echo(f"Error: Username '{username}' already exists.", err=True)
+        raise click.Abort()
+
+    password = _prompt_validated_password("Admin password")
+
+    try:
+        UserRepository.create_user(username, password, role="admin")
+    except sqlite3.IntegrityError:
+        click.echo(f"Error: Username '{username}' already exists.", err=True)
+        raise click.Abort()
+
+    click.echo(f"Admin account '{username}' created successfully.")
+
+
+@app.cli.command("reset-admin-password")
+@click.option(
+    "--username",
+    default=None,
+    help="Optional username when multiple admin accounts exist."
+)
+def reset_admin_password_command(username):
+    """Reset the password for an existing administrator account securely."""
+    admins = UserRepository.get_admin_users()
+    if not admins:
+        click.echo(
+            "Error: No admin account found. Run 'flask --app app create-admin' first.",
+            err=True
+        )
+        raise click.Abort()
+
+    if username:
+        clean_username = username.strip()
+        target_admin = next(
+            (admin for admin in admins if admin["username"] == clean_username),
+            None
+        )
+        if target_admin is None:
+            click.echo(
+                f"Error: Admin account '{clean_username}' not found.",
+                err=True
+            )
+            raise click.Abort()
+    elif len(admins) == 1:
+        target_admin = admins[0]
+        click.echo(f"Found admin account: {target_admin['username']}")
+    else:
+        admin_names = ", ".join(admin["username"] for admin in admins)
+        click.echo(f"Multiple admin accounts found: {admin_names}")
+        chosen = click.prompt("Admin username", type=str).strip()
+        target_admin = next(
+            (admin for admin in admins if admin["username"] == chosen),
+            None
+        )
+        if target_admin is None:
+            click.echo(
+                f"Error: Admin account '{chosen}' not found.",
+                err=True
+            )
+            raise click.Abort()
+
+    new_password = _prompt_validated_password("New admin password")
+    updated = UserRepository.update_admin_password(
+        target_admin["user_id"],
+        new_password
+    )
+
+    if not updated:
+        click.echo("Error: Failed to update admin password.", err=True)
+        raise click.Abort()
+
+    click.echo(
+        f"Password for admin account '{target_admin['username']}' updated successfully."
+    )
 
 
 # -------------------------
@@ -32,6 +291,7 @@ initialize_database()
 # -------------------------
 
 @app.route("/")
+@login_required
 def dashboard():
 
     dashboard_data = DashboardRepository.get_dashboard_data()
@@ -47,6 +307,7 @@ def dashboard():
 # -------------------------
 
 @app.route("/books")
+@login_required
 def books():
 
     keyword = request.args.get("q", "").strip()
@@ -68,6 +329,7 @@ def books():
 # -------------------------
 
 @app.route("/books/add", methods=["GET", "POST"])
+@login_required
 def add_book():
 
     if request.method == "POST":
@@ -106,6 +368,7 @@ def add_book():
 # -------------------------
 
 @app.route("/books/edit/<int:book_id>", methods=["GET", "POST"])
+@login_required
 def edit_book(book_id):
 
     book = BookRepository.get_book_by_id(book_id)
@@ -148,6 +411,8 @@ def edit_book(book_id):
 # -------------------------
 
 @app.route("/books/delete/<int:book_id>", methods=["POST"])
+@login_required
+@role_required("admin")
 def delete_book(book_id):
 
     print("DELETE ROUTE REACHED:", book_id)
@@ -174,6 +439,7 @@ def delete_book(book_id):
 # -------------------------
 
 @app.route("/members")
+@login_required
 def members():
 
     keyword = request.args.get("q", "").strip()
@@ -195,6 +461,7 @@ def members():
 # -------------------------
 
 @app.route("/members/add", methods=["GET", "POST"])
+@login_required
 def add_member():
 
     if request.method == "POST":
@@ -243,6 +510,7 @@ def add_member():
 # -------------------------
 
 @app.route("/members/edit/<int:member_id>", methods=["GET", "POST"])
+@login_required
 def edit_member(member_id):
 
     member = MemberRepository.get_member_by_id(member_id)
@@ -298,6 +566,8 @@ def edit_member(member_id):
 # -------------------------
 
 @app.route("/members/delete/<int:member_id>", methods=["POST"])
+@login_required
+@role_required("admin")
 def delete_member(member_id):
 
     try:
@@ -346,6 +616,7 @@ def _get_borrow_form_context(selected_member_id="", selected_book_id=""):
 # -------------------------
 
 @app.route("/borrow", methods=["GET", "POST"])
+@login_required
 def borrow_book():
 
     if request.method == "POST":
@@ -405,6 +676,7 @@ def borrow_book():
 # -------------------------
 
 @app.route("/return", methods=["GET"])
+@login_required
 def return_book():
 
     active_borrowings = BorrowingRepository.get_active_borrowings()
@@ -416,6 +688,7 @@ def return_book():
 
 
 @app.route("/return/<int:borrowing_id>", methods=["POST"])
+@login_required
 def process_return(borrowing_id):
 
     try:
@@ -437,6 +710,7 @@ def process_return(borrowing_id):
 # -------------------------
 
 @app.route("/borrowing-history", methods=["GET"])
+@login_required
 def borrowing_history():
 
     keyword = request.args.get("q", "").strip()
@@ -458,6 +732,8 @@ def borrowing_history():
 # -------------------------
 
 @app.route("/reports", methods=["GET"])
+@login_required
+@role_required("admin")
 def reports():
 
     raw_start_date = request.args.get("start_date", "").strip()

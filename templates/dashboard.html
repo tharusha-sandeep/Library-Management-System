@@ -37,8 +37,16 @@
         </nav>
 
         <div class="sidebar-bottom">
-            <a href="#" class="nav-link">⚙ Settings</a>
-            <a href="#" class="nav-link">↪ Logout</a>
+            {% if current_user %}
+            <div class="sidebar-user">
+                <strong>{{ current_user.username }}</strong>
+                <small>{{ current_user.role | capitalize }}</small>
+            </div>
+            {% endif %}
+            <form method="POST" action="{{ url_for('logout') }}" class="logout-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="nav-link logout-button">↪ Logout</button>
+            </form>
         </div>
 
     </aside>
@@ -56,15 +64,25 @@
             </div>
 
             <div class="admin-profile">
-                <div class="avatar">A</div>
+                <div class="avatar">{{ current_user.username[0] | upper if current_user else 'A' }}</div>
 
                 <div>
-                    <strong>Administrator</strong>
-                    <small>Library Admin</small>
+                    <strong>{{ current_user.username if current_user else 'Administrator' }}</strong>
+                    <small>{{ current_user.role | capitalize if current_user else 'Library Admin' }}</small>
                 </div>
             </div>
 
         </header>
+
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
 
 
         <!-- Statistics -->
