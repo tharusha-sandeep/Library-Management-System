@@ -1,13 +1,15 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% set active_page = 'return' %}
 
 {% block title %}LibraHub | Return Book{% endblock %}
 {% block page_title %}Return a Book{% endblock %}
-{% block page_subtitle %}Process returns for currently borrowed books.{% endblock %}
+{% block page_subtitle %}Process check-ins for active loans and monitor overdue returns.{% endblock %}
 
 {% block topbar_actions %}
 <a href="{{ url_for('borrow_book') }}" class="primary-button">
-    + Borrow a Book
+    {{ icon('plus', 'icon-sm') }}
+    <span>Borrow a Book</span>
 </a>
 {% endblock %}
 
@@ -16,14 +18,23 @@
 <section class="content-card">
 
     <div class="section-heading">
-        <div>
-            <h2>Currently Borrowed Books</h2>
-            <p>Active loans waiting to be returned</p>
+        <div class="section-title-group">
+            <span class="section-badge-icon orange">{{ icon('return') }}</span>
+            <div>
+                <h2>Currently Borrowed Books</h2>
+                <p>Active loans awaiting return to available inventory</p>
+            </div>
         </div>
 
-        <a href="{{ url_for('borrowing_history') }}">
-            View history →
-        </a>
+        <div class="table-actions">
+            <span class="result-count-pill">
+                {{ borrowings | length }} active loan{% if borrowings | length != 1 %}s{% endif %}
+            </span>
+            <a href="{{ url_for('borrowing_history') }}" class="section-link">
+                <span>View history</span>
+                {{ icon('arrow-right', 'icon-sm') }}
+            </a>
+        </div>
     </div>
 
     <div class="table-wrapper">
@@ -47,11 +58,16 @@
                 {% for borrowing in borrowings %}
 
                 <tr>
-                    <td>{{ borrowing.borrowing_id }}</td>
+                    <td><span class="id-pill">#{{ borrowing.borrowing_id }}</span></td>
                     <td><strong>{{ borrowing.book_title }}</strong></td>
-                    <td>{{ borrowing.member_name }}</td>
-                    <td>{{ borrowing.borrow_date }}</td>
-                    <td>{{ borrowing.due_date }}</td>
+                    <td>
+                        <div class="person-cell">
+                            <span class="mini-avatar" aria-hidden="true">{{ borrowing.member_name[0] | upper }}</span>
+                            <span>{{ borrowing.member_name }}</span>
+                        </div>
+                    </td>
+                    <td class="num-cell">{{ borrowing.borrow_date }}</td>
+                    <td class="num-cell">{{ borrowing.due_date }}</td>
                     <td>
                         {% if borrowing.status == "Overdue" %}
                             <span class="status overdue">Overdue</span>
@@ -70,8 +86,9 @@
                                 data-confirm-label="Confirm Return"
                             >
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="primary-button">
-                                    Return
+                                <button type="submit" class="primary-button btn-sm">
+                                    {{ icon('return', 'icon-sm') }}
+                                    <span>Return</span>
                                 </button>
                             </form>
 
@@ -83,7 +100,11 @@
 
                 <tr>
                     <td colspan="7" class="empty-state">
-                        No currently borrowed books.
+                        <div class="empty-state-box">
+                            <span class="empty-state-icon green">{{ icon('check') }}</span>
+                            <strong>No currently borrowed books.</strong>
+                            <span>Every catalog item is checked in and ready for borrowing.</span>
+                        </div>
                     </td>
                 </tr>
 

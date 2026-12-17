@@ -1,107 +1,156 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% set active_page = 'borrow' %}
 
 {% block title %}LibraHub | Borrow Book{% endblock %}
 {% block page_title %}Borrow a Book{% endblock %}
-{% block page_subtitle %}Issue an available book to a registered member.{% endblock %}
+{% block page_subtitle %}Issue an available catalog title to a registered library member.{% endblock %}
 
 {% block topbar_actions %}
 <a href="{{ url_for('return_book') }}" class="secondary-button">
-    ↩ Return a Book
+    {{ icon('return', 'icon-sm') }}
+    <span>Return a Book</span>
 </a>
 {% endblock %}
 
 {% block content %}
 
-<section class="content-card">
+<section class="form-layout-split">
 
-    <form method="POST"
-          action="{{ url_for('borrow_book') }}"
-          class="glass-form borrow-form">
+    <div class="content-card">
 
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <div class="form-group">
-            <label for="member_id">Member</label>
-
-            <select id="member_id" name="member_id" required>
-                <option value="">-- Select a member --</option>
-                {% for member in members %}
-                    <option
-                        value="{{ member.member_id }}"
-                        {% if selected_member_id == member.member_id|string %}selected{% endif %}
-                    >
-                        {{ member.name }} ({{ member.email }})
-                    </option>
-                {% endfor %}
-            </select>
-
-            {% if not members %}
-                <p class="form-hint">
-                    No registered members found. Register a member before borrowing.
-                </p>
-            {% endif %}
+        <div class="form-card-header">
+            <span class="section-badge-icon cyan">{{ icon('borrow') }}</span>
+            <div>
+                <h2>New Borrowing Checkout</h2>
+                <p>Select a member and an available book to record a 14-day loan.</p>
+            </div>
         </div>
 
-        <div class="form-group">
-            <label for="book_id">Available Book</label>
+        <form method="POST"
+              action="{{ url_for('borrow_book') }}"
+              class="glass-form borrow-form">
 
-            <select id="book_id" name="book_id" required>
-                <option value="">-- Select an available book --</option>
-                {% for book in books %}
-                    <option
-                        value="{{ book.book_id }}"
-                        {% if selected_book_id == book.book_id|string %}selected{% endif %}
-                    >
-                        {{ book.title }} — {{ book.author }}
-                    </option>
-                {% endfor %}
-            </select>
-
-            {% if not books %}
-                <p class="form-hint">
-                    No available books in the library right now.
-                </p>
-            {% endif %}
-        </div>
-
-        <div class="form-row">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <div class="form-group">
-                <label for="borrow_date">Borrow Date</label>
+                <label for="member_id">Member</label>
 
-                <input
-                    type="text"
-                    id="borrow_date"
-                    value="{{ borrow_date }}"
-                    readonly
-                >
+                <select id="member_id" name="member_id" required>
+                    <option value="">-- Select a member --</option>
+                    {% for member in members %}
+                        <option
+                            value="{{ member.member_id }}"
+                            {% if selected_member_id == member.member_id|string %}selected{% endif %}
+                        >
+                            {{ member.name }} ({{ member.email }})
+                        </option>
+                    {% endfor %}
+                </select>
+
+                {% if not members %}
+                    <p class="form-hint">
+                        No registered members found. Register a member before borrowing.
+                    </p>
+                {% endif %}
             </div>
 
             <div class="form-group">
-                <label for="due_date">Due Date (14 Days)</label>
+                <label for="book_id">Available Book</label>
 
-                <input
-                    type="text"
-                    id="due_date"
-                    value="{{ due_date }}"
-                    readonly
-                >
+                <select id="book_id" name="book_id" required>
+                    <option value="">-- Select an available book --</option>
+                    {% for book in books %}
+                        <option
+                            value="{{ book.book_id }}"
+                            {% if selected_book_id == book.book_id|string %}selected{% endif %}
+                        >
+                            {{ book.title }} — {{ book.author }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                {% if not books %}
+                    <p class="form-hint">
+                        No available books in the library right now.
+                    </p>
+                {% endif %}
             </div>
 
+            <div class="form-row">
+
+                <div class="form-group">
+                    <label for="borrow_date">Borrow Date</label>
+
+                    <input
+                        type="text"
+                        id="borrow_date"
+                        value="{{ borrow_date }}"
+                        readonly
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="due_date">Due Date (14 Days)</label>
+
+                    <input
+                        type="text"
+                        id="due_date"
+                        value="{{ due_date }}"
+                        readonly
+                    >
+                </div>
+
+            </div>
+
+            <div class="form-buttons">
+                <button type="submit" class="primary-button">
+                    {{ icon('check', 'icon-sm') }}
+                    <span>Borrow Book</span>
+                </button>
+
+                <a href="{{ url_for('dashboard') }}" class="secondary-button">
+                    Cancel
+                </a>
+            </div>
+
+        </form>
+
+    </div>
+
+    <aside class="content-card">
+        <div class="section-title-group">
+            <span class="section-badge-icon blue">{{ icon('calendar') }}</span>
+            <div>
+                <h2>Loan Summary &amp; Rules</h2>
+                <p class="section-description">Standard LibraHub checkout policy</p>
+            </div>
         </div>
 
-        <div class="form-buttons">
-            <button type="submit" class="primary-button">
-                Borrow Book
-            </button>
-
-            <a href="{{ url_for('dashboard') }}" class="secondary-button">
-                Cancel
-            </a>
-        </div>
-
-    </form>
+        <ul class="policy-list">
+            <li class="policy-item">
+                <span class="action-icon-badge blue">{{ icon('calendar', 'icon-sm') }}</span>
+                <div>
+                    <strong>14-Day Loan Duration</strong>
+                    <span>Books issued today ({{ borrow_date }}) are due on {{ due_date }}.</span>
+                </div>
+            </li>
+            <li class="policy-item">
+                <span class="action-icon-badge green">{{ icon('books', 'icon-sm') }}</span>
+                <div>
+                    <strong>{{ books | length }} Available Title{% if books | length != 1 %}s{% endif %}</strong>
+                    <span>Only books currently marked available appear in checkout selection.</span>
+                </div>
+            </li>
+            <li class="policy-item">
+                <span class="action-icon-badge purple">{{ icon('members', 'icon-sm') }}</span>
+                <div>
+                    <strong>{{ members | length }} Registered Member{% if members | length != 1 %}s{% endif %}</strong>
+                    <span>Borrowings are linked permanently to member history for audit integrity.</span>
+                </div>
+            </li>
+        </ul>
+    </aside>
 
 </section>
 

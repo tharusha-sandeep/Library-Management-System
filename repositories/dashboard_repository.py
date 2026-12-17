@@ -9,6 +9,14 @@ class DashboardRepository:
 
     @staticmethod
     def _build_date_filter(column_name, start_date=None, end_date=None):
+        allowed_columns = {
+            "borrow_date",
+            "return_date",
+            "borrowings.borrow_date"
+        }
+        if column_name not in allowed_columns:
+            raise ValueError(f"Unsupported filter column: {column_name}")
+
         clauses = []
         params = []
 
@@ -268,6 +276,22 @@ class DashboardRepository:
         return distribution
 
     @staticmethod
+    def _build_monthly_chart(monthly_borrowings, monthly_returns):
+        borrow_map = {item["month"]: item["count"] for item in monthly_borrowings}
+        return_map = {item["month"]: item["count"] for item in monthly_returns}
+        all_months = sorted(set(borrow_map) | set(return_map))
+
+        return (
+            {
+                "labels": all_months,
+                "borrowings": [borrow_map.get(month, 0) for month in all_months],
+                "returns": [return_map.get(month, 0) for month in all_months]
+            },
+            borrow_map,
+            return_map
+        )
+
+    @staticmethod
     def get_dashboard_data():
         stats = DashboardRepository.get_dashboard_statistics()
         recent_borrowings = DashboardRepository.get_recent_borrowings(limit=10)
@@ -275,12 +299,23 @@ class DashboardRepository:
         most_borrowed_books = DashboardRepository.get_most_borrowed_books(
             limit=5
         )
+        monthly_borrowings = DashboardRepository.get_monthly_borrowing_statistics()
+        monthly_returns = DashboardRepository.get_monthly_return_statistics()
+        monthly_chart, _, _ = DashboardRepository._build_monthly_chart(
+            monthly_borrowings,
+            monthly_returns
+        )
+        status_distribution = DashboardRepository.get_borrowing_status_distribution()
 
         return {
             **stats,
             "recent_borrowings": recent_borrowings,
             "overdue_borrowings": overdue_borrowings,
-            "most_borrowed_books": most_borrowed_books
+            "most_borrowed_books": most_borrowed_books,
+            "monthly_borrowings": monthly_borrowings,
+            "monthly_returns": monthly_returns,
+            "monthly_chart": monthly_chart,
+            "status_distribution": status_distribution
         }
 
     @staticmethod
@@ -315,18 +350,15 @@ class DashboardRepository:
                 status_distribution[status] += 1
 
         current_month = datetime.now(timezone.utc).strftime("%Y-%m")
-        borrow_map = {item["month"]: item["count"] for item in monthly_borrowings}
-        return_map = {item["month"]: item["count"] for item in monthly_returns}
-        all_months = sorted(set(borrow_map) | set(return_map))
+        monthly_chart, borrow_map, return_map = DashboardRepository._build_monthly_chart(
+            monthly_borrowings,
+            monthly_returns
+        )
 
         borrowings_this_month = borrow_map.get(current_month, 0)
         returns_this_month = return_map.get(current_month, 0)
 
-        if not start_date and not end_date:
-            # Ensure unfiltered monthly cards match current UTC month directly
-            all_borrow_map = borrow_map
-            all_return_map = return_map
-        else:
+        if start_date or end_date:
             all_borrow_map = {
                 item["month"]: item["count"]
                 for item in DashboardRepository.get_monthly_borrowing_statistics()
@@ -346,11 +378,7 @@ class DashboardRepository:
             "most_borrowed_books": most_borrowed_books,
             "monthly_borrowings": monthly_borrowings,
             "monthly_returns": monthly_returns,
-            "monthly_chart": {
-                "labels": all_months,
-                "borrowings": [borrow_map.get(m, 0) for m in all_months],
-                "returns": [return_map.get(m, 0) for m in all_months]
-            },
+            "monthly_chart": monthly_chart,
             "status_distribution": status_distribution,
             "filtered_borrowings": filtered_borrowings
         }

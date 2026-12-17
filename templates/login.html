@@ -1,3 +1,4 @@
+{% from "_icons.html" import icon %}
 <!DOCTYPE html>
 <html lang="en">
 
@@ -7,11 +8,22 @@
 
     <title>LibraHub | Login</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <body class="auth-body">
+
+<div class="ambient-scene" aria-hidden="true">
+    <span class="ambient-orb orb-blue"></span>
+    <span class="ambient-orb orb-cyan"></span>
+    <span class="ambient-orb orb-purple"></span>
+</div>
 
 <main class="auth-container">
 
@@ -19,10 +31,11 @@
 
         <div class="auth-header">
             <div class="auth-logo">
-                <span class="logo-mark">📚</span>
+                <span class="logo-mark auth-logo-mark">{{ icon('brand', 'icon-lg') }}</span>
                 <h1>LibraHub</h1>
+                <span class="auth-subtitle-badge">Library Management</span>
             </div>
-            <p>Sign in to manage your library system</p>
+            <p>Sign in with your staff or administrator credentials</p>
         </div>
 
 
@@ -30,7 +43,22 @@
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
                 <div class="flash-message {{ category }}" role="alert">
-                    {{ message }}
+                    <span class="flash-icon">
+                        {% if category == 'success' %}
+                            {{ icon('check') }}
+                        {% else %}
+                            {{ icon('alert') }}
+                        {% endif %}
+                    </span>
+                    <span class="flash-text">{{ message }}</span>
+                    <button
+                        type="button"
+                        class="flash-dismiss"
+                        data-dismiss-flash
+                        aria-label="Dismiss notification"
+                    >
+                        {{ icon('close', 'icon-sm') }}
+                    </button>
                 </div>
             {% endfor %}
         {% endwith %}
@@ -45,17 +73,21 @@
 
             <div class="form-group">
                 <label for="username">Username</label>
-                {{ form.username(
-                    id="username",
-                    placeholder="Enter your username",
-                    autocomplete="username",
-                    required=True
-                ) }}
+                <div class="input-with-icon-wrap">
+                    {{ icon('user', 'icon-sm input-leading-icon') }}
+                    {{ form.username(
+                        id="username",
+                        placeholder="Enter your username",
+                        autocomplete="username",
+                        required=True
+                    ) }}
+                </div>
             </div>
 
             <div class="form-group">
                 <label for="password">Password</label>
-                <div class="password-wrapper">
+                <div class="password-wrapper input-with-icon-wrap">
+                    {{ icon('lock', 'icon-sm input-leading-icon') }}
                     {{ form.password(
                         id="password",
                         placeholder="Enter your password",
@@ -67,21 +99,23 @@
                         class="password-toggle"
                         data-toggle-password="password"
                         aria-pressed="false"
+                        aria-label="Show password"
                     >
-                        Show
+                        <span class="toggle-label">Show</span>
                     </button>
                 </div>
             </div>
 
             <button type="submit" class="primary-button auth-submit-button">
-                Log In
+                <span>Sign In</span>
+                {{ icon('arrow-right', 'icon-sm') }}
             </button>
 
         </form>
 
 
         <p class="auth-footer">
-            © 2026 LibraHub. Library Management System.
+            © 2026 LibraHub — Protected by CSRF &amp; Session Security
         </p>
 
     </section>

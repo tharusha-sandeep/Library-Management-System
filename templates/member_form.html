@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% set active_page = 'members' %}
 
 {% block title %}
@@ -10,12 +11,26 @@
 {% endblock %}
 
 {% block page_subtitle %}
-{% if member %}Update member information.{% else %}Register a new library member.{% endif %}
+{% if member %}Update registered member profile and contact email.{% else %}Register a new library member to enable book borrowing.{% endif %}
+{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('members') }}" class="secondary-button">
+    <span>Back to Members</span>
+</a>
 {% endblock %}
 
 {% block content %}
 
-<section class="content-card">
+<section class="content-card form-card-shell">
+
+    <div class="form-card-header">
+        <span class="section-badge-icon purple">{{ icon('members') }}</span>
+        <div>
+            <h2>{% if member %}Member Profile #{{ member.member_id }}{% else %}New Member Registration{% endif %}</h2>
+            <p>Each member requires a unique contact email address for borrowing records.</p>
+        </div>
+    </div>
 
     <form method="POST" class="glass-form member-form">
 
@@ -28,7 +43,7 @@
                 type="text"
                 id="name"
                 name="name"
-                placeholder="Enter member name"
+                placeholder="Enter full name"
                 value="{{ name if name is defined else (member.name if member else '') }}"
                 required
             >
@@ -41,7 +56,7 @@
                 type="email"
                 id="email"
                 name="email"
-                placeholder="Enter email address"
+                placeholder="name@example.com"
                 value="{{ email if email is defined else (member.email if member else '') }}"
                 required
             >
@@ -49,7 +64,8 @@
 
         <div class="form-buttons">
             <button type="submit" class="primary-button">
-                {% if member %}Update Member{% else %}Add Member{% endif %}
+                {{ icon('check', 'icon-sm') }}
+                <span>{% if member %}Update Member{% else %}Add Member{% endif %}</span>
             </button>
 
             <a href="{{ url_for('members') }}" class="secondary-button">

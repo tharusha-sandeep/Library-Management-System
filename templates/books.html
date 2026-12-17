@@ -1,13 +1,15 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% set active_page = 'books' %}
 
 {% block title %}LibraHub | Books{% endblock %}
 {% block page_title %}Books{% endblock %}
-{% block page_subtitle %}Manage your library book catalog and availability.{% endblock %}
+{% block page_subtitle %}Manage your library book catalog, ISBN records, and loan availability.{% endblock %}
 
 {% block topbar_actions %}
 <a href="{{ url_for('add_book') }}" class="primary-button">
-    + Add New Book
+    {{ icon('plus', 'icon-sm') }}
+    <span>Add New Book</span>
 </a>
 {% endblock %}
 
@@ -16,21 +18,26 @@
 <!-- Search -->
 <section class="content-card">
 
-    <form method="GET" action="{{ url_for('books') }}" class="search-form">
+    <form method="GET" action="{{ url_for('books') }}" class="search-form" role="search">
 
-        <input
-            type="text"
-            name="q"
-            placeholder="Search by title, author or ISBN..."
-            value="{{ keyword }}"
-        >
+        <div class="search-input-wrap">
+            {{ icon('search', 'icon-sm search-leading-icon') }}
+            <input
+                type="text"
+                name="q"
+                class="with-leading-icon"
+                placeholder="Search by title, author or ISBN..."
+                value="{{ keyword }}"
+                aria-label="Search books by title, author, or ISBN"
+            >
+        </div>
 
         <button type="submit" class="primary-button">
-            Search
+            <span>Search</span>
         </button>
 
         <a href="{{ url_for('books') }}" class="secondary-button">
-            Clear
+            <span>Clear</span>
         </a>
 
     </form>
@@ -42,10 +49,23 @@
 <section class="content-card">
 
     <div class="section-heading">
-        <div>
-            <h2>Book Collection</h2>
-            <p>All registered books</p>
+        <div class="section-title-group">
+            <span class="section-badge-icon blue">{{ icon('books') }}</span>
+            <div>
+                <h2>Book Collection</h2>
+                <p>
+                    {% if keyword %}
+                        Search results for "{{ keyword }}"
+                    {% else %}
+                        All registered books in the catalog
+                    {% endif %}
+                </p>
+            </div>
         </div>
+
+        <span class="result-count-pill">
+            {{ books | length }} book{% if books | length != 1 %}s{% endif %}
+        </span>
     </div>
 
     <div class="table-wrapper">
@@ -68,10 +88,10 @@
                 {% for book in books %}
 
                 <tr>
-                    <td>{{ book.book_id }}</td>
+                    <td><span class="id-pill">#{{ book.book_id }}</span></td>
                     <td><strong>{{ book.title }}</strong></td>
                     <td>{{ book.author }}</td>
-                    <td>{{ book.isbn }}</td>
+                    <td><span class="code-pill">{{ book.isbn }}</span></td>
                     <td>
                         {% if book.is_available %}
                             <span class="status returned">Available</span>
@@ -83,8 +103,9 @@
                         <div class="table-actions">
 
                             <a href="{{ url_for('edit_book', book_id=book.book_id) }}"
-                               class="edit-button">
-                                Edit
+                               class="edit-button btn-sm">
+                                {{ icon('edit', 'icon-sm') }}
+                                <span>Edit</span>
                             </a>
 
                             {% if current_user and current_user.role == 'admin' %}
@@ -97,7 +118,10 @@
                                 data-confirm-label="Delete"
                             >
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="delete-button">Delete</button>
+                                <button type="submit" class="delete-button btn-sm">
+                                    {{ icon('trash', 'icon-sm') }}
+                                    <span>Delete</span>
+                                </button>
                             </form>
                             {% endif %}
 
@@ -109,7 +133,11 @@
 
                 <tr>
                     <td colspan="6" class="empty-state">
-                        No books found.
+                        <div class="empty-state-box">
+                            <span class="empty-state-icon">{{ icon('books') }}</span>
+                            <strong>No books found.</strong>
+                            <span>Try adjusting your search query or add a new book to the catalog.</span>
+                        </div>
                     </td>
                 </tr>
 

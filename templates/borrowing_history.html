@@ -1,13 +1,15 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% set active_page = 'history' %}
 
 {% block title %}LibraHub | Borrowing History{% endblock %}
 {% block page_title %}Borrowing History{% endblock %}
-{% block page_subtitle %}Complete record of all library borrowings and returns.{% endblock %}
+{% block page_subtitle %}Complete, preserved audit log of all library borrowings and returns.{% endblock %}
 
 {% block topbar_actions %}
 <a href="{{ url_for('borrow_book') }}" class="primary-button">
-    + Borrow a Book
+    {{ icon('plus', 'icon-sm') }}
+    <span>Borrow a Book</span>
 </a>
 {% endblock %}
 
@@ -18,21 +20,27 @@
 
     <form method="GET"
           action="{{ url_for('borrowing_history') }}"
-          class="search-form">
+          class="search-form"
+          role="search">
 
-        <input
-            type="text"
-            name="q"
-            placeholder="Search by book title or member name..."
-            value="{{ keyword }}"
-        >
+        <div class="search-input-wrap">
+            {{ icon('search', 'icon-sm search-leading-icon') }}
+            <input
+                type="text"
+                name="q"
+                class="with-leading-icon"
+                placeholder="Search by book title or member name..."
+                value="{{ keyword }}"
+                aria-label="Search borrowing history by book title or member name"
+            >
+        </div>
 
         <button type="submit" class="primary-button">
-            Search
+            <span>Search</span>
         </button>
 
         <a href="{{ url_for('borrowing_history') }}" class="secondary-button">
-            Clear
+            <span>Clear</span>
         </a>
 
     </form>
@@ -44,10 +52,23 @@
 <section class="content-card">
 
     <div class="section-heading">
-        <div>
-            <h2>All Borrowing Records</h2>
-            <p>Preserved transaction history</p>
+        <div class="section-title-group">
+            <span class="section-badge-icon indigo">{{ icon('history') }}</span>
+            <div>
+                <h2>All Borrowing Records</h2>
+                <p>
+                    {% if keyword %}
+                        Filtered history for "{{ keyword }}"
+                    {% else %}
+                        Preserved transaction history
+                    {% endif %}
+                </p>
+            </div>
         </div>
+
+        <span class="result-count-pill">
+            {{ borrowings | length }} record{% if borrowings | length != 1 %}s{% endif %}
+        </span>
     </div>
 
     <div class="table-wrapper">
@@ -71,12 +92,17 @@
                 {% for borrowing in borrowings %}
 
                 <tr>
-                    <td>{{ borrowing.borrowing_id }}</td>
+                    <td><span class="id-pill">#{{ borrowing.borrowing_id }}</span></td>
                     <td><strong>{{ borrowing.book_title }}</strong></td>
-                    <td>{{ borrowing.member_name }}</td>
-                    <td>{{ borrowing.borrow_date }}</td>
-                    <td>{{ borrowing.due_date }}</td>
-                    <td>{{ borrowing.return_date if borrowing.return_date else "—" }}</td>
+                    <td>
+                        <div class="person-cell">
+                            <span class="mini-avatar" aria-hidden="true">{{ borrowing.member_name[0] | upper }}</span>
+                            <span>{{ borrowing.member_name }}</span>
+                        </div>
+                    </td>
+                    <td class="num-cell">{{ borrowing.borrow_date }}</td>
+                    <td class="num-cell">{{ borrowing.due_date }}</td>
+                    <td class="num-cell">{{ borrowing.return_date if borrowing.return_date else "—" }}</td>
                     <td>
                         {% if borrowing.status == "Returned" %}
                             <span class="status returned">Returned</span>
@@ -92,7 +118,11 @@
 
                 <tr>
                     <td colspan="7" class="empty-state">
-                        No borrowing records found.
+                        <div class="empty-state-box">
+                            <span class="empty-state-icon">{{ icon('history') }}</span>
+                            <strong>No borrowing records found.</strong>
+                            <span>Transactions will appear here whenever a member checks out a book.</span>
+                        </div>
                     </td>
                 </tr>
 

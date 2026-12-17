@@ -29,22 +29,46 @@ class MemberRepository:
             connection.close()
 
     @staticmethod
-    def get_all_members():
+    def _fetch_members(where_clause="", params=()):
 
         connection = get_connection()
 
         try:
             cursor = connection.cursor()
 
-            cursor.execute("""
-                SELECT * FROM members
-                ORDER BY member_id
-            """)
+            cursor.execute(f"""
+                SELECT
+                    members.member_id,
+                    members.name,
+                    members.email,
+                    COALESCE(
+                        SUM(
+                            CASE
+                                WHEN borrowings.borrowing_id IS NOT NULL
+                                 AND borrowings.return_date IS NULL
+                                THEN 1
+                                ELSE 0
+                            END
+                        ),
+                        0
+                    ) AS active_borrowings,
+                    COUNT(borrowings.borrowing_id) AS total_borrowings
+                FROM members
+                LEFT JOIN borrowings
+                    ON members.member_id = borrowings.member_id
+                {where_clause}
+                GROUP BY members.member_id, members.name, members.email
+                ORDER BY members.member_id
+            """, params)
 
             return [dict(row) for row in cursor.fetchall()]
 
         finally:
             connection.close()
+
+    @staticmethod
+    def get_all_members():
+        return MemberRepository._fetch_members()
 
     @staticmethod
     def get_member_by_id(member_id):
@@ -68,25 +92,14 @@ class MemberRepository:
 
     @staticmethod
     def search_members(keyword):
-
-        connection = get_connection()
-
-        try:
-            cursor = connection.cursor()
-
-            search_value = f"%{keyword}%"
-
-            cursor.execute("""
-                SELECT * FROM members
-                WHERE name LIKE ?
-                   OR email LIKE ?
-                ORDER BY member_id
-            """, (search_value, search_value))
-
-            return [dict(row) for row in cursor.fetchall()]
-
-        finally:
-            connection.close()
+        search_value = f"%{keyword}%"
+        return MemberRepository._fetch_members(
+            """
+            WHERE members.name LIKE ?
+               OR members.email LIKE ?
+            """,
+            (search_value, search_value)
+        )
 
     @staticmethod
     def update_member(member_id, name, email):

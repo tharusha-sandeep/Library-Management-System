@@ -1,13 +1,15 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% set active_page = 'members' %}
 
 {% block title %}LibraHub | Members{% endblock %}
 {% block page_title %}Members{% endblock %}
-{% block page_subtitle %}Manage registered library members.{% endblock %}
+{% block page_subtitle %}Manage registered library members and monitor active loans.{% endblock %}
 
 {% block topbar_actions %}
 <a href="{{ url_for('add_member') }}" class="primary-button">
-    + Add New Member
+    {{ icon('plus', 'icon-sm') }}
+    <span>Add New Member</span>
 </a>
 {% endblock %}
 
@@ -16,21 +18,26 @@
 <!-- Search -->
 <section class="content-card">
 
-    <form method="GET" action="{{ url_for('members') }}" class="search-form">
+    <form method="GET" action="{{ url_for('members') }}" class="search-form" role="search">
 
-        <input
-            type="text"
-            name="q"
-            placeholder="Search by name or email..."
-            value="{{ keyword }}"
-        >
+        <div class="search-input-wrap">
+            {{ icon('search', 'icon-sm search-leading-icon') }}
+            <input
+                type="text"
+                name="q"
+                class="with-leading-icon"
+                placeholder="Search by name or email..."
+                value="{{ keyword }}"
+                aria-label="Search members by name or email"
+            >
+        </div>
 
         <button type="submit" class="primary-button">
-            Search
+            <span>Search</span>
         </button>
 
         <a href="{{ url_for('members') }}" class="secondary-button">
-            Clear
+            <span>Clear</span>
         </a>
 
     </form>
@@ -42,10 +49,23 @@
 <section class="content-card">
 
     <div class="section-heading">
-        <div>
-            <h2>Member Directory</h2>
-            <p>All registered members</p>
+        <div class="section-title-group">
+            <span class="section-badge-icon purple">{{ icon('members') }}</span>
+            <div>
+                <h2>Member Directory</h2>
+                <p>
+                    {% if keyword %}
+                        Search results for "{{ keyword }}"
+                    {% else %}
+                        All registered library patrons
+                    {% endif %}
+                </p>
+            </div>
         </div>
+
+        <span class="result-count-pill">
+            {{ members | length }} member{% if members | length != 1 %}s{% endif %}
+        </span>
     </div>
 
     <div class="table-wrapper">
@@ -55,8 +75,9 @@
             <thead>
                 <tr>
                     <th>ID</th>
-                    <th>Name</th>
+                    <th>Member</th>
                     <th>Email</th>
+                    <th>Borrowings</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -64,17 +85,33 @@
             <tbody>
 
                 {% for member in members %}
+                {% set active_count = member.active_borrowings | default(0) %}
+                {% set total_count = member.total_borrowings | default(0) %}
 
                 <tr>
-                    <td>{{ member.member_id }}</td>
-                    <td><strong>{{ member.name }}</strong></td>
+                    <td><span class="id-pill">#{{ member.member_id }}</span></td>
+                    <td>
+                        <div class="person-cell">
+                            <span class="mini-avatar" aria-hidden="true">{{ member.name[0] | upper }}</span>
+                            <strong>{{ member.name }}</strong>
+                        </div>
+                    </td>
                     <td>{{ member.email }}</td>
+                    <td>
+                        <div class="table-actions">
+                            <span class="count-badge {{ '' if active_count > 0 else 'neutral' }}">
+                                {{ active_count }} active
+                            </span>
+                            <small class="stat-meta">{{ total_count }} total</small>
+                        </div>
+                    </td>
                     <td>
                         <div class="table-actions">
 
                             <a href="{{ url_for('edit_member', member_id=member.member_id) }}"
-                               class="edit-button">
-                                Edit
+                               class="edit-button btn-sm">
+                                {{ icon('edit', 'icon-sm') }}
+                                <span>Edit</span>
                             </a>
 
                             {% if current_user and current_user.role == 'admin' %}
@@ -87,7 +124,10 @@
                                 data-confirm-label="Delete"
                             >
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="delete-button">Delete</button>
+                                <button type="submit" class="delete-button btn-sm">
+                                    {{ icon('trash', 'icon-sm') }}
+                                    <span>Delete</span>
+                                </button>
                             </form>
                             {% endif %}
 
@@ -98,8 +138,12 @@
                 {% else %}
 
                 <tr>
-                    <td colspan="4" class="empty-state">
-                        No members found.
+                    <td colspan="5" class="empty-state">
+                        <div class="empty-state-box">
+                            <span class="empty-state-icon">{{ icon('members') }}</span>
+                            <strong>No members found.</strong>
+                            <span>Register a member or clear your search filter to view everyone.</span>
+                        </div>
                     </td>
                 </tr>
 

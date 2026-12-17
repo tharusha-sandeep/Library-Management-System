@@ -1,196 +1,366 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% set active_page = 'dashboard' %}
 
 {% block title %}LibraHub | Dashboard{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
-{% block page_subtitle %}Welcome back! Here's your library overview.{% endblock %}
+{% block page_subtitle %}Real-time overview of library catalog, loans, and member activity.{% endblock %}
 
 {% block topbar_actions %}
-<div class="admin-profile">
-    <div class="avatar">{{ current_user.username[0] | upper if current_user else 'A' }}</div>
-
-    <div>
-        <strong>{{ current_user.username if current_user else 'Administrator' }}</strong>
-        <small>{{ current_user.role | capitalize if current_user else 'Library Admin' }}</small>
+<form method="GET" action="{{ url_for('books') }}" class="topbar-search-form" role="search">
+    <div class="topbar-search-box">
+        {{ icon('search', 'icon-sm search-leading-icon') }}
+        <input
+            type="text"
+            name="q"
+            placeholder="Quick search books..."
+            aria-label="Search books"
+        >
     </div>
-</div>
+</form>
+
+<a href="{{ url_for('borrow_book') }}" class="primary-button">
+    {{ icon('borrow', 'icon-sm') }}
+    <span>Borrow Book</span>
+</a>
 {% endblock %}
 
 {% block content %}
 
-<!-- Statistics -->
-<section class="stats-grid stats-grid-3">
+<!-- Key Statistics -->
+<section class="stats-grid" aria-label="Library statistics">
 
     <div class="stat-card">
-        <div class="stat-icon blue">📚</div>
-        <h2>{{ total_books }}</h2>
-        <p>Total Books</p>
-        <small>Books in the library</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Total Books</p>
+                <div class="stat-value">{{ total_books }}</div>
+            </div>
+            <div class="stat-icon blue">{{ icon('books') }}</div>
+        </div>
+        <small class="stat-meta">Registered catalog titles</small>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon purple">👥</div>
-        <h2>{{ total_members }}</h2>
-        <p>Total Members</p>
-        <small>Registered members</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Total Members</p>
+                <div class="stat-value">{{ total_members }}</div>
+            </div>
+            <div class="stat-icon purple">{{ icon('members') }}</div>
+        </div>
+        <small class="stat-meta">Active library accounts</small>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon orange">📖</div>
-        <h2>{{ borrowed_books }}</h2>
-        <p>Currently Borrowed Books</p>
-        <small>Currently borrowed</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Currently Borrowed Books</p>
+                <div class="stat-value">{{ borrowed_books }}</div>
+            </div>
+            <div class="stat-icon orange">{{ icon('borrow') }}</div>
+        </div>
+        <small class="stat-meta">Active books on loan</small>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon green">✓</div>
-        <h2>{{ available_books }}</h2>
-        <p>Available Books</p>
-        <small>Ready to borrow</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Available Books</p>
+                <div class="stat-value">{{ available_books }}</div>
+            </div>
+            <div class="stat-icon green">{{ icon('check') }}</div>
+        </div>
+        <small class="stat-meta">Ready for immediate checkout</small>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon red">⚠</div>
-        <h2>{{ overdue_books }}</h2>
-        <p>Overdue Books</p>
-        <small>Past 14-day due date</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Overdue Books</p>
+                <div class="stat-value">{{ overdue_books }}</div>
+            </div>
+            <div class="stat-icon red">{{ icon('alert') }}</div>
+        </div>
+        <small class="stat-meta">Past 14-day return window</small>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon indigo">📋</div>
-        <h2>{{ total_borrowings }}</h2>
-        <p>Total Borrowing Transactions</p>
-        <small>Recorded loans</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Total Borrowing Transactions</p>
+                <div class="stat-value">{{ total_borrowings }}</div>
+            </div>
+            <div class="stat-icon indigo">{{ icon('layers') }}</div>
+        </div>
+        <small class="stat-meta">Cumulative recorded loans</small>
     </div>
 
 </section>
 
 
-<!-- Overdue Books -->
-<section class="content-card">
+<!-- Hero Analytics + Library Overview & Quick Actions -->
+<section class="dashboard-hero-grid">
 
-    <div class="section-heading">
-        <div>
-            <h2>Overdue Books</h2>
-            <p>Unreturned books past their due date</p>
+    <div class="content-card chart-card-hero">
+        <div class="section-heading">
+            <div class="section-title-group">
+                <span class="section-badge-icon blue">{{ icon('reports') }}</span>
+                <div>
+                    <h2>Borrowing Activity Chart</h2>
+                    <p>Monthly checkouts vs returns across catalog history</p>
+                </div>
+            </div>
+
+            {% if current_user and current_user.role == 'admin' %}
+            <a href="{{ url_for('reports') }}" class="section-link">
+                <span>View Reports</span>
+                {{ icon('arrow-right', 'icon-sm') }}
+            </a>
+            {% endif %}
         </div>
 
-        <a href="{{ url_for('return_book') }}">Go to Return Book →</a>
+        {% if monthly_chart.labels %}
+            <div class="chart-container chart-container-hero">
+                <canvas id="dashboardActivityChart"></canvas>
+            </div>
+            <div class="chart-fallback" id="dashboardActivityFallback">
+                <p>Interactive chart unavailable offline. Monthly totals:</p>
+                <ul>
+                    {% for item in monthly_borrowings %}
+                        <li>{{ item.month }}: {{ item.count }} borrowed</li>
+                    {% endfor %}
+                    {% for item in monthly_returns %}
+                        <li>{{ item.month }}: {{ item.count }} returned</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% else %}
+            <div class="empty-state-box">
+                <span class="empty-state-icon">{{ icon('reports') }}</span>
+                <strong>No monthly borrowing activity yet</strong>
+                <span>Chart trends will appear automatically as books are borrowed and returned.</span>
+            </div>
+        {% endif %}
     </div>
 
-    <div class="table-wrapper">
+    <div class="dashboard-side-stack">
 
-        <table>
+        <div class="content-card">
+            <div class="section-heading">
+                <div class="section-title-group">
+                    <span class="section-badge-icon cyan">{{ icon('library') }}</span>
+                    <div>
+                        <h2>Library Activity Overview</h2>
+                        <p>Live collection utilization &amp; loan health</p>
+                    </div>
+                </div>
+            </div>
 
-            <thead>
-                <tr>
-                    <th>Book Title</th>
-                    <th>Member Name</th>
-                    <th>Borrowed Date</th>
-                    <th>Due Date</th>
-                    <th>Overdue Days</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
+            <div class="overview-item">
+                <span>Available Books</span>
+                <strong>{{ available_books }} / {{ total_books }}</strong>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill"
+                     style="width: {{ (available_books / total_books * 100) if total_books else 0 }}%">
+                </div>
+            </div>
 
-            <tbody>
+            <div class="overview-item">
+                <span>Borrowed Books</span>
+                <strong>{{ borrowed_books }} / {{ total_books }}</strong>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill borrowed-fill"
+                     style="width: {{ (borrowed_books / total_books * 100) if total_books else 0 }}%">
+                </div>
+            </div>
 
-                {% for item in overdue_borrowings %}
+            <div class="overview-item">
+                <span>Overdue Rate</span>
+                <strong>{{ overdue_books }} active overdue</strong>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill overdue-fill"
+                     style="width: {{ (overdue_books / borrowed_books * 100) if borrowed_books else 0 }}%">
+                </div>
+            </div>
 
-                <tr>
-                    <td>{{ item.book_title }}</td>
-                    <td>{{ item.member_name }}</td>
-                    <td>{{ item.borrow_date }}</td>
-                    <td>{{ item.due_date }}</td>
-                    <td>
-                        <strong>{{ item.overdue_days }} day{% if item.overdue_days != 1 %}s{% endif %}</strong>
-                    </td>
-                    <td>
-                        <span class="status overdue">Overdue</span>
-                    </td>
-                </tr>
+            <div class="overview-stats-strip">
+                <div class="overview-mini-metric">
+                    <strong>{{ status_distribution.Returned }}</strong>
+                    <span>Returned</span>
+                </div>
+                <div class="overview-mini-metric">
+                    <strong>{{ status_distribution.Borrowed }}</strong>
+                    <span>On Time</span>
+                </div>
+                <div class="overview-mini-metric">
+                    <strong>{{ status_distribution.Overdue }}</strong>
+                    <span>Overdue</span>
+                </div>
+            </div>
+        </div>
 
-                {% else %}
+        <div class="content-card">
+            <div class="section-title-group">
+                <span class="section-badge-icon purple">{{ icon('dashboard') }}</span>
+                <div>
+                    <h2>Quick Actions</h2>
+                    <p class="section-description">Common library workflows</p>
+                </div>
+            </div>
 
-                <tr>
-                    <td colspan="6" class="empty-state">
-                        No overdue books at the moment.
-                    </td>
-                </tr>
+            <div class="quick-actions">
+                <a href="{{ url_for('add_book') }}" class="action-button">
+                    <span class="action-icon-badge blue">{{ icon('plus', 'icon-sm') }}</span>
+                    <span>Add New Book</span>
+                </a>
 
-                {% endfor %}
+                <a href="{{ url_for('add_member') }}" class="action-button">
+                    <span class="action-icon-badge purple">{{ icon('members', 'icon-sm') }}</span>
+                    <span>Register Member</span>
+                </a>
 
-            </tbody>
+                <a href="{{ url_for('borrow_book') }}" class="action-button">
+                    <span class="action-icon-badge cyan">{{ icon('borrow', 'icon-sm') }}</span>
+                    <span>Borrow a Book</span>
+                </a>
 
-        </table>
+                <a href="{{ url_for('return_book') }}" class="action-button">
+                    <span class="action-icon-badge orange">{{ icon('return', 'icon-sm') }}</span>
+                    <span>Return a Book</span>
+                </a>
+            </div>
+        </div>
 
     </div>
 
 </section>
 
 
-<!-- Recent Borrowing Activity -->
-<section class="content-card">
+<!-- Operational Tables: Recent Activity + Overdue Books -->
+<section class="dashboard-tables-grid">
 
-    <div class="section-heading">
-        <div>
-            <h2>Recent Borrowing Activity</h2>
-            <p>Latest book transactions</p>
+    <div class="content-card">
+        <div class="section-heading">
+            <div class="section-title-group">
+                <span class="section-badge-icon indigo">{{ icon('history') }}</span>
+                <div>
+                    <h2>Recent Borrowing Activity</h2>
+                    <p>Latest book checkouts and returns</p>
+                </div>
+            </div>
+
+            <a href="{{ url_for('borrowing_history') }}" class="section-link">
+                <span>View All</span>
+                {{ icon('arrow-right', 'icon-sm') }}
+            </a>
         </div>
 
-        <a href="{{ url_for('borrowing_history') }}">View All →</a>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Book Title</th>
+                        <th>Member Name</th>
+                        <th>Borrowed Date</th>
+                        <th>Due Date</th>
+                        <th>Return Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for borrowing in recent_borrowings %}
+                    <tr>
+                        <td><strong>{{ borrowing.book_title }}</strong></td>
+                        <td>{{ borrowing.member_name }}</td>
+                        <td class="num-cell">{{ borrowing.borrow_date }}</td>
+                        <td class="num-cell">{{ borrowing.due_date }}</td>
+                        <td class="num-cell">{{ borrowing.return_date if borrowing.return_date else "—" }}</td>
+                        <td>
+                            {% if borrowing.status == "Returned" %}
+                                <span class="status returned">Returned</span>
+                            {% elif borrowing.status == "Overdue" %}
+                                <span class="status overdue">Overdue</span>
+                            {% else %}
+                                <span class="status borrowed">Borrowed</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="empty-state">
+                            <div class="empty-state-box">
+                                <span class="empty-state-icon">{{ icon('history') }}</span>
+                                <strong>No borrowing records found.</strong>
+                                <span>Issue a book from Quick Actions to see activity here.</span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 
-    <div class="table-wrapper">
+    <div class="content-card">
+        <div class="section-heading">
+            <div class="section-title-group">
+                <span class="section-badge-icon red">{{ icon('alert') }}</span>
+                <div>
+                    <h2>Overdue Books</h2>
+                    <p>Unreturned books past due date</p>
+                </div>
+            </div>
 
-        <table>
+            <a href="{{ url_for('return_book') }}" class="section-link">
+                <span>Go to Return Book</span>
+                {{ icon('arrow-right', 'icon-sm') }}
+            </a>
+        </div>
 
-            <thead>
-                <tr>
-                    <th>Book Title</th>
-                    <th>Member Name</th>
-                    <th>Borrowed Date</th>
-                    <th>Due Date</th>
-                    <th>Return Date</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                {% for borrowing in recent_borrowings %}
-
-                <tr>
-                    <td>{{ borrowing.book_title }}</td>
-                    <td>{{ borrowing.member_name }}</td>
-                    <td>{{ borrowing.borrow_date }}</td>
-                    <td>{{ borrowing.due_date }}</td>
-                    <td>{{ borrowing.return_date if borrowing.return_date else "—" }}</td>
-                    <td>
-                        {% if borrowing.status == "Returned" %}
-                            <span class="status returned">Returned</span>
-                        {% elif borrowing.status == "Overdue" %}
+        <div class="table-wrapper">
+            <table class="compact-table">
+                <thead>
+                    <tr>
+                        <th>Book Title</th>
+                        <th>Member Name</th>
+                        <th>Borrowed Date</th>
+                        <th>Due Date</th>
+                        <th>Overdue Days</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in overdue_borrowings %}
+                    <tr>
+                        <td><strong>{{ item.book_title }}</strong></td>
+                        <td>{{ item.member_name }}</td>
+                        <td class="num-cell">{{ item.borrow_date }}</td>
+                        <td class="num-cell">{{ item.due_date }}</td>
+                        <td class="num-cell">
+                            <strong>{{ item.overdue_days }} day{% if item.overdue_days != 1 %}s{% endif %}</strong>
+                        </td>
+                        <td>
                             <span class="status overdue">Overdue</span>
-                        {% else %}
-                            <span class="status borrowed">Borrowed</span>
-                        {% endif %}
-                    </td>
-                </tr>
-
-                {% else %}
-
-                <tr>
-                    <td colspan="6" class="empty-state">
-                        No borrowing records found.
-                    </td>
-                </tr>
-
-                {% endfor %}
-
-            </tbody>
-
-        </table>
-
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="empty-state">
+                            <div class="empty-state-box">
+                                <span class="empty-state-icon green">{{ icon('check') }}</span>
+                                <strong>No overdue books at the moment.</strong>
+                                <span>All active checkouts are within the 14-day return period.</span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 
 </section>
@@ -198,112 +368,148 @@
 
 <!-- Most Borrowed Books -->
 <section class="content-card">
-
     <div class="section-heading">
-        <div>
-            <h2>Most Borrowed Books</h2>
-            <p>Top 5 most popular books</p>
+        <div class="section-title-group">
+            <span class="section-badge-icon blue">{{ icon('award') }}</span>
+            <div>
+                <h2>Most Borrowed Books</h2>
+                <p>Top 5 most popular books in catalog history</p>
+            </div>
         </div>
 
         {% if current_user and current_user.role == 'admin' %}
-        <a href="{{ url_for('reports') }}">View Reports →</a>
+        <a href="{{ url_for('reports') }}" class="section-link">
+            <span>View Reports</span>
+            {{ icon('arrow-right', 'icon-sm') }}
+        </a>
         {% endif %}
     </div>
 
     <div class="table-wrapper">
-
         <table>
-
             <thead>
                 <tr>
+                    <th>Rank</th>
                     <th>Book Title</th>
                     <th>Author</th>
                     <th>Times Borrowed</th>
                 </tr>
             </thead>
-
             <tbody>
-
+                {% set top_count = most_borrowed_books[0].borrow_count if most_borrowed_books else 1 %}
                 {% for book in most_borrowed_books %}
-
                 <tr>
-                    <td>{{ book.title }}</td>
+                    <td>
+                        <span class="rank-badge {% if loop.index == 1 %}top-1{% endif %}">
+                            #{{ loop.index }}
+                        </span>
+                    </td>
+                    <td><strong>{{ book.title }}</strong></td>
                     <td>{{ book.author }}</td>
-                    <td><strong>{{ book.borrow_count }}</strong></td>
+                    <td>
+                        <div class="popularity-track">
+                            <div class="popularity-bar">
+                                <div class="popularity-fill"
+                                     style="width: {{ (book.borrow_count / top_count * 100) if top_count else 0 }}%">
+                                </div>
+                            </div>
+                            <strong class="num-cell">{{ book.borrow_count }}</strong>
+                        </div>
+                    </td>
                 </tr>
-
                 {% else %}
-
                 <tr>
-                    <td colspan="3" class="empty-state">
+                    <td colspan="4" class="empty-state">
                         No borrowing data available yet.
                     </td>
                 </tr>
-
                 {% endfor %}
-
             </tbody>
-
         </table>
-
     </div>
-
 </section>
 
+{% endblock %}
 
-<!-- Bottom Section -->
-<section class="bottom-grid">
+{% block scripts %}
+<script id="dashboard-chart-data" type="application/json">
+{{ monthly_chart | tojson }}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    const dataElement = document.getElementById("dashboard-chart-data");
+    const canvas = document.getElementById("dashboardActivityChart");
+    if (!dataElement || !canvas) {
+        return;
+    }
 
-    <div class="content-card">
-        <h2>Quick Actions</h2>
-        <p class="section-description">Common library management tasks</p>
+    const monthlyData = JSON.parse(dataElement.textContent);
+    if (typeof Chart === "undefined") {
+        canvas.closest(".chart-container").style.display = "none";
+        const fallback = document.getElementById("dashboardActivityFallback");
+        if (fallback) {
+            fallback.style.display = "block";
+        }
+        return;
+    }
 
-        <div class="quick-actions">
-            <a href="{{ url_for('add_book') }}" class="action-button">
-                ＋ Add New Book
-            </a>
+    if (!monthlyData.labels || monthlyData.labels.length === 0) {
+        return;
+    }
 
-            <a href="{{ url_for('add_member') }}" class="action-button">
-                ＋ Register Member
-            </a>
+    Chart.defaults.color = "#475569";
+    Chart.defaults.font.family = '"Inter", "Segoe UI", system-ui, sans-serif';
 
-            <a href="{{ url_for('borrow_book') }}" class="action-button">
-                ↗ Borrow a Book
-            </a>
-
-            <a href="{{ url_for('return_book') }}" class="action-button">
-                ↩ Return a Book
-            </a>
-        </div>
-    </div>
-
-    <div class="content-card">
-        <h2>Library Overview</h2>
-        <p class="section-description">Current book availability</p>
-
-        <div class="overview-item">
-            <span>Available Books</span>
-            <strong>{{ available_books }}</strong>
-        </div>
-
-        <div class="progress-bar">
-            <div class="progress-fill"
-                 style="width: {{ (available_books / total_books * 100) if total_books else 0 }}%">
-            </div>
-        </div>
-
-        <div class="overview-item">
-            <span>Borrowed Books</span>
-            <strong>{{ borrowed_books }}</strong>
-        </div>
-
-        <div class="progress-bar">
-            <div class="progress-fill borrowed-fill"
-                 style="width: {{ (borrowed_books / total_books * 100) if total_books else 0 }}%">
-            </div>
-        </div>
-    </div>
-
-</section>
-
+    new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: monthlyData.labels,
+            datasets: [
+                {
+                    label: "Borrowings",
+                    data: monthlyData.borrowings,
+                    backgroundColor: "rgba(37, 99, 235, 0.80)",
+                    borderColor: "#2563eb",
+                    borderWidth: 1,
+                    borderRadius: 8
+                },
+                {
+                    label: "Returns",
+                    data: monthlyData.returns,
+                    backgroundColor: "rgba(14, 165, 233, 0.74)",
+                    borderColor: "#0ea5e9",
+                    borderWidth: 1,
+                    borderRadius: 8
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+                legend: {
+                    position: "top",
+                    align: "end",
+                    labels: { usePointStyle: true, boxWidth: 8 }
+                },
+                tooltip: {
+                    backgroundColor: "rgba(15, 23, 42, 0.90)",
+                    padding: 10,
+                    cornerRadius: 10
+                }
+            },
+            scales: {
+                x: { grid: { display: false } },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: "rgba(148, 163, 184, 0.20)" },
+                    ticks: { precision: 0 }
+                }
+            }
+        }
+    });
+})();
+</script>
 {% endblock %}

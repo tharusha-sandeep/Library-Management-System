@@ -1,40 +1,54 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% set active_page = 'users' %}
 
 {% block title %}LibraHub | User Management{% endblock %}
 {% block page_title %}User Management{% endblock %}
-{% block page_subtitle %}Manage system accounts, roles, and account activation status.{% endblock %}
+{% block page_subtitle %}Administer operator accounts, RBAC roles, and account activation status.{% endblock %}
 
 {% block topbar_actions %}
 <a href="{{ url_for('add_user') }}" class="primary-button">
-    + Add New User
+    {{ icon('plus', 'icon-sm') }}
+    <span>Add New User</span>
 </a>
 {% endblock %}
 
 {% block content %}
 
 <!-- Summary Stats -->
-<section class="stats-grid stats-grid-3">
+<section class="stats-grid stats-grid-3" aria-label="User account metrics">
 
     <div class="stat-card">
-        <div class="stat-icon blue">🛡</div>
-        <h2>{{ users | length }}</h2>
-        <p>Displayed Users</p>
-        <small>{% if keyword %}Matching "{{ keyword }}"{% else %}Total accounts{% endif %}</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Displayed Users</p>
+                <div class="stat-value">{{ users | length }}</div>
+            </div>
+            <div class="stat-icon blue">{{ icon('users') }}</div>
+        </div>
+        <small class="stat-meta">{% if keyword %}Matching "{{ keyword }}"{% else %}Total accounts{% endif %}</small>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon green">✓</div>
-        <h2>{{ users | selectattr('is_active', 'equalto', 1) | list | length }}</h2>
-        <p>Active Accounts</p>
-        <small>Enabled for login</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Active Accounts</p>
+                <div class="stat-value">{{ users | selectattr('is_active', 'equalto', 1) | list | length }}</div>
+            </div>
+            <div class="stat-icon green">{{ icon('check') }}</div>
+        </div>
+        <small class="stat-meta">Enabled for login</small>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon purple">★</div>
-        <h2>{{ active_admin_count }}</h2>
-        <p>Active Administrators</p>
-        <small>Protected admin access</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Active Administrators</p>
+                <div class="stat-value">{{ active_admin_count }}</div>
+            </div>
+            <div class="stat-icon purple">{{ icon('lock') }}</div>
+        </div>
+        <small class="stat-meta">Protected admin access</small>
     </div>
 
 </section>
@@ -43,21 +57,26 @@
 <!-- Search -->
 <section class="content-card">
 
-    <form method="GET" action="{{ url_for('users') }}" class="search-form">
+    <form method="GET" action="{{ url_for('users') }}" class="search-form" role="search">
 
-        <input
-            type="text"
-            name="q"
-            placeholder="Search by username or role..."
-            value="{{ keyword }}"
-        >
+        <div class="search-input-wrap">
+            {{ icon('search', 'icon-sm search-leading-icon') }}
+            <input
+                type="text"
+                name="q"
+                class="with-leading-icon"
+                placeholder="Search by username or role..."
+                value="{{ keyword }}"
+                aria-label="Search users by username or role"
+            >
+        </div>
 
         <button type="submit" class="primary-button">
-            Search
+            <span>Search</span>
         </button>
 
         <a href="{{ url_for('users') }}" class="secondary-button">
-            Clear
+            <span>Clear</span>
         </a>
 
     </form>
@@ -69,10 +88,17 @@
 <section class="content-card">
 
     <div class="section-heading">
-        <div>
-            <h2>System Accounts</h2>
-            <p>All registered library system users</p>
+        <div class="section-title-group">
+            <span class="section-badge-icon blue">{{ icon('users') }}</span>
+            <div>
+                <h2>System Accounts</h2>
+                <p>All registered library system users</p>
+            </div>
         </div>
+
+        <span class="result-count-pill">
+            {{ users | length }} account{% if users | length != 1 %}s{% endif %}
+        </span>
     </div>
 
     <div class="table-wrapper">
@@ -97,13 +123,16 @@
                 {% set is_last_active_admin = account.role == 'admin' and account.is_active == 1 and active_admin_count <= 1 %}
 
                 <tr>
-                    <td>{{ account.user_id }}</td>
+                    <td><span class="id-pill">#{{ account.user_id }}</span></td>
 
                     <td>
-                        <strong>{{ account.username }}</strong>
-                        {% if is_self %}
-                            <span class="self-tag">You</span>
-                        {% endif %}
+                        <div class="person-cell">
+                            <span class="mini-avatar" aria-hidden="true">{{ account.username[0] | upper }}</span>
+                            <strong>{{ account.username }}</strong>
+                            {% if is_self %}
+                                <span class="self-tag">You</span>
+                            {% endif %}
+                        </div>
                     </td>
 
                     <td>
@@ -122,14 +151,15 @@
                         {% endif %}
                     </td>
 
-                    <td>{{ account.created_at }}</td>
+                    <td class="num-cell">{{ account.created_at }}</td>
 
                     <td>
                         <div class="table-actions">
 
                             <a href="{{ url_for('edit_user', user_id=account.user_id) }}"
-                               class="edit-button">
-                                Edit
+                               class="edit-button btn-sm">
+                                {{ icon('edit', 'icon-sm') }}
+                                <span>Edit</span>
                             </a>
 
                             <form
@@ -144,13 +174,14 @@
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button
                                     type="submit"
-                                    class="{{ 'warning-button' if account.is_active else 'secondary-button' }}"
+                                    class="btn-sm {{ 'warning-button' if account.is_active else 'secondary-button' }}"
                                     {% if is_self or (account.is_active and is_last_active_admin) %}
                                         disabled
                                         title="{{ 'You cannot deactivate your own account.' if is_self else 'Cannot deactivate the last active administrator.' }}"
                                     {% endif %}
                                 >
-                                    {{ 'Deactivate' if account.is_active else 'Activate' }}
+                                    {{ icon('power', 'icon-sm') }}
+                                    <span>{{ 'Deactivate' if account.is_active else 'Activate' }}</span>
                                 </button>
                             </form>
 
@@ -167,13 +198,14 @@
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button
                                     type="submit"
-                                    class="delete-button"
+                                    class="delete-button btn-sm"
                                     {% if is_self or is_last_active_admin %}
                                         disabled
                                         title="{{ 'You cannot delete your own account.' if is_self else 'Cannot delete the last active administrator.' }}"
                                     {% endif %}
                                 >
-                                    Delete
+                                    {{ icon('trash', 'icon-sm') }}
+                                    <span>Delete</span>
                                 </button>
                             </form>
 
@@ -185,7 +217,11 @@
 
                 <tr>
                     <td colspan="6" class="empty-state">
-                        No users found.
+                        <div class="empty-state-box">
+                            <span class="empty-state-icon">{{ icon('users') }}</span>
+                            <strong>No users found.</strong>
+                            <span>Add a new staff or administrator account to get started.</span>
+                        </div>
                     </td>
                 </tr>
 

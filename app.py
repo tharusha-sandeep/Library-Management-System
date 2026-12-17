@@ -415,21 +415,23 @@ def edit_book(book_id):
 @role_required("admin")
 def delete_book(book_id):
 
-    print("DELETE ROUTE REACHED:", book_id)
-
     try:
         deleted = BookRepository.delete_book(book_id)
-
-        print("DELETE RESULT:", deleted)
 
         if deleted:
             flash("Book deleted successfully!", "success")
         else:
             flash("Book not found.", "error")
 
-    except Exception as e:
-        print("DELETE ERROR:", repr(e))
-        flash(f"Delete failed: {e}", "error")
+    except sqlite3.IntegrityError:
+        flash(
+            "Cannot delete book because it has borrowing history.",
+            "error"
+        )
+
+    except Exception:
+        app.logger.exception("Unexpected error while deleting book %s", book_id)
+        flash("Unable to delete book due to an unexpected error.", "error")
 
     return redirect(url_for("books"))
 
@@ -584,8 +586,9 @@ def delete_member(member_id):
             "error"
         )
 
-    except Exception as e:
-        flash(f"Delete failed: {e}", "error")
+    except Exception:
+        app.logger.exception("Unexpected error while deleting member %s", member_id)
+        flash("Unable to delete member due to an unexpected error.", "error")
 
     return redirect(url_for("members"))
 
@@ -657,8 +660,9 @@ def borrow_book():
                 **_get_borrow_form_context(raw_member_id, raw_book_id)
             )
 
-        except sqlite3.Error as e:
-            flash(f"Borrowing failed: {e}", "error")
+        except sqlite3.Error:
+            app.logger.exception("Database error during borrow_book")
+            flash("Unable to complete borrowing due to a database error.", "error")
 
             return render_template(
                 "borrow_book.html",
@@ -699,8 +703,9 @@ def process_return(borrowing_id):
         else:
             flash(result["message"], "error")
 
-    except sqlite3.Error as e:
-        flash(f"Return failed: {e}", "error")
+    except sqlite3.Error:
+        app.logger.exception("Database error during process_return")
+        flash("Unable to return book due to a database error.", "error")
 
     return redirect(url_for("return_book"))
 
@@ -769,8 +774,9 @@ def reports():
             start_date=query_start,
             end_date=query_end
         )
-    except sqlite3.Error as e:
-        flash(f"Failed to load reports: {e}", "error")
+    except sqlite3.Error:
+        app.logger.exception("Database error while loading reports")
+        flash("Unable to load reports due to a database error.", "error")
         reports_data = {
             "total_books": 0,
             "total_members": 0,
@@ -908,11 +914,21 @@ def edit_user(user_id):
 
         if not username:
             flash("Username cannot be empty.", "error")
-            return render_template("user_form.html", user=target_user, **form_state)
+            return render_template(
+                "user_form.html",
+                user=target_user,
+                active_admin_count=UserRepository.count_active_admins(),
+                **form_state
+            )
 
         if (password or confirm_password) and password != confirm_password:
             flash("Passwords do not match.", "error")
-            return render_template("user_form.html", user=target_user, **form_state)
+            return render_template(
+                "user_form.html",
+                user=target_user,
+                active_admin_count=UserRepository.count_active_admins(),
+                **form_state
+            )
 
         result = UserRepository.update_user(
             user_id=user_id,

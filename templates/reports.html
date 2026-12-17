@@ -1,13 +1,15 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% set active_page = 'reports' %}
 
 {% block title %}LibraHub | Reports{% endblock %}
-{% block page_title %}Library Reports{% endblock %}
-{% block page_subtitle %}Statistics, trends, and borrowing insights from SQLite data.{% endblock %}
+{% block page_title %}Reports &amp; Analytics{% endblock %}
+{% block page_subtitle %}Interactive SQLite insights, date filtering, and circulation visualizations.{% endblock %}
 
 {% block topbar_actions %}
 <a href="{{ url_for('borrowing_history') }}" class="secondary-button">
-    📋 Borrowing History
+    {{ icon('history', 'icon-sm') }}
+    <span>Borrowing History</span>
 </a>
 {% endblock %}
 
@@ -17,10 +19,19 @@
 <section class="content-card">
 
     <div class="section-heading">
-        <div>
-            <h2>Filter Borrowing Reports</h2>
-            <p>Filter charts and transactions by borrowing date range</p>
+        <div class="section-title-group">
+            <span class="section-badge-icon blue">{{ icon('filter') }}</span>
+            <div>
+                <h2>Filter Borrowing Reports</h2>
+                <p>Filter charts and transactions by borrowing date range</p>
+            </div>
         </div>
+
+        {% if filter_active %}
+        <span class="result-count-pill">
+            Filtered: {{ start_date or 'Beginning' }} → {{ end_date or 'Present' }}
+        </span>
+        {% endif %}
     </div>
 
     <form method="GET"
@@ -49,7 +60,8 @@
 
         <div class="filter-actions">
             <button type="submit" class="primary-button">
-                Apply Filter
+                {{ icon('filter', 'icon-sm') }}
+                <span>Apply Filter</span>
             </button>
 
             <a href="{{ url_for('reports') }}" class="secondary-button">
@@ -63,61 +75,91 @@
 
 
 <!-- General Statistics -->
-<section class="stats-grid stats-grid-3">
+<section class="stats-grid" aria-label="Catalog and loan statistics">
 
     <div class="stat-card">
-        <div class="stat-icon blue">📚</div>
-        <h2>{{ total_books }}</h2>
-        <p>Total Books</p>
-        <small>Books in collection</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Total Books</p>
+                <div class="stat-value">{{ total_books }}</div>
+            </div>
+            <div class="stat-icon blue">{{ icon('books') }}</div>
+        </div>
+        <small class="stat-meta">Books in collection</small>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon purple">👥</div>
-        <h2>{{ total_members }}</h2>
-        <p>Total Members</p>
-        <small>Registered library members</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Total Members</p>
+                <div class="stat-value">{{ total_members }}</div>
+            </div>
+            <div class="stat-icon purple">{{ icon('members') }}</div>
+        </div>
+        <small class="stat-meta">Registered library members</small>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon green">✓</div>
-        <h2>{{ available_books }}</h2>
-        <p>Available Books</p>
-        <small>Ready to borrow</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Available Books</p>
+                <div class="stat-value">{{ available_books }}</div>
+            </div>
+            <div class="stat-icon green">{{ icon('check') }}</div>
+        </div>
+        <small class="stat-meta">Ready to borrow</small>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon orange">📖</div>
-        <h2>{{ borrowed_books }}</h2>
-        <p>Currently Borrowed Books</p>
-        <small>Active loans</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Currently Borrowed Books</p>
+                <div class="stat-value">{{ borrowed_books }}</div>
+            </div>
+            <div class="stat-icon orange">{{ icon('borrow') }}</div>
+        </div>
+        <small class="stat-meta">Active loans</small>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon cyan">↩</div>
-        <h2>{{ returned_borrowings }}</h2>
-        <p>Returned Transactions</p>
-        <small>Completed returns</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Returned Transactions</p>
+                <div class="stat-value">{{ returned_borrowings }}</div>
+            </div>
+            <div class="stat-icon cyan">{{ icon('return') }}</div>
+        </div>
+        <small class="stat-meta">Completed returns</small>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon red">⚠</div>
-        <h2>{{ overdue_books }}</h2>
-        <p>Overdue Books</p>
-        <small>Past 14-day due date</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Overdue Books</p>
+                <div class="stat-value">{{ overdue_books }}</div>
+            </div>
+            <div class="stat-icon red">{{ icon('alert') }}</div>
+        </div>
+        <small class="stat-meta">Past 14-day due date</small>
     </div>
 
 </section>
 
 
 <!-- Borrowing Statistics -->
-<section class="stats-grid stats-grid-3">
+<section class="stats-grid" aria-label="Period borrowing metrics">
 
     <div class="stat-card">
-        <div class="stat-icon indigo">📋</div>
-        <h2>{{ filtered_total_borrowings if filter_active else total_borrowings }}</h2>
-        <p>Total Borrowing Transactions</p>
-        <small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Total Borrowing Transactions</p>
+                <div class="stat-value">
+                    {{ filtered_total_borrowings if filter_active else total_borrowings }}
+                </div>
+            </div>
+            <div class="stat-icon indigo">{{ icon('layers') }}</div>
+        </div>
+        <small class="stat-meta">
             {% if filter_active %}
                 Matching selected date range
             {% else %}
@@ -127,17 +169,25 @@
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon blue">📅</div>
-        <h2>{{ borrowings_this_month }}</h2>
-        <p>Borrowings This Month</p>
-        <small>Issued in current UTC month</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Borrowings This Month</p>
+                <div class="stat-value">{{ borrowings_this_month }}</div>
+            </div>
+            <div class="stat-icon blue">{{ icon('calendar') }}</div>
+        </div>
+        <small class="stat-meta">Issued in current UTC month</small>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon green">📦</div>
-        <h2>{{ returns_this_month }}</h2>
-        <p>Returns This Month</p>
-        <small>Returned in current UTC month</small>
+        <div class="stat-card-top">
+            <div>
+                <p class="stat-label">Returns This Month</p>
+                <div class="stat-value">{{ returns_this_month }}</div>
+            </div>
+            <div class="stat-icon green">{{ icon('check') }}</div>
+        </div>
+        <small class="stat-meta">Returned in current UTC month</small>
     </div>
 
 </section>
@@ -149,9 +199,12 @@
     <div class="content-card chart-card chart-card-wide">
 
         <div class="section-heading">
-            <div>
-                <h2>Monthly Borrowing Activity</h2>
-                <p>Monthly borrowings and returns</p>
+            <div class="section-title-group">
+                <span class="section-badge-icon blue">{{ icon('reports') }}</span>
+                <div>
+                    <h2>Monthly Borrowing Activity</h2>
+                    <p>Monthly borrowings and returns</p>
+                </div>
             </div>
         </div>
 
@@ -181,9 +234,12 @@
     <div class="content-card chart-card">
 
         <div class="section-heading">
-            <div>
-                <h2>Borrowing Status Distribution</h2>
-                <p>Current status breakdown</p>
+            <div class="section-title-group">
+                <span class="section-badge-icon cyan">{{ icon('history') }}</span>
+                <div>
+                    <h2>Borrowing Status Distribution</h2>
+                    <p>Current status breakdown</p>
+                </div>
             </div>
         </div>
 
@@ -211,9 +267,12 @@
     <div class="content-card chart-card">
 
         <div class="section-heading">
-            <div>
-                <h2>Most Borrowed Books</h2>
-                <p>Top borrowed titles</p>
+            <div class="section-title-group">
+                <span class="section-badge-icon purple">{{ icon('award') }}</span>
+                <div>
+                    <h2>Most Borrowed Books</h2>
+                    <p>Top borrowed titles</p>
+                </div>
             </div>
         </div>
 
@@ -244,9 +303,12 @@
 <section class="content-card">
 
     <div class="section-heading">
-        <div>
-            <h2>Most Borrowed Books Breakdown</h2>
-            <p>Top 5 books ranked by borrowing count</p>
+        <div class="section-title-group">
+            <span class="section-badge-icon purple">{{ icon('award') }}</span>
+            <div>
+                <h2>Most Borrowed Books Breakdown</h2>
+                <p>Top 5 books ranked by borrowing count</p>
+            </div>
         </div>
     </div>
 
@@ -256,6 +318,7 @@
 
             <thead>
                 <tr>
+                    <th>Rank</th>
                     <th>Book Title</th>
                     <th>Author</th>
                     <th>Times Borrowed</th>
@@ -264,18 +327,33 @@
 
             <tbody>
 
+                {% set top_count = most_borrowed_books[0].borrow_count if most_borrowed_books else 1 %}
                 {% for book in most_borrowed_books %}
 
                 <tr>
-                    <td>{{ book.title }}</td>
+                    <td>
+                        <span class="rank-badge {% if loop.index == 1 %}top-1{% endif %}">
+                            #{{ loop.index }}
+                        </span>
+                    </td>
+                    <td><strong>{{ book.title }}</strong></td>
                     <td>{{ book.author }}</td>
-                    <td><strong>{{ book.borrow_count }}</strong></td>
+                    <td>
+                        <div class="popularity-track">
+                            <div class="popularity-bar">
+                                <div class="popularity-fill"
+                                     style="width: {{ (book.borrow_count / top_count * 100) if top_count else 0 }}%">
+                                </div>
+                            </div>
+                            <strong class="num-cell">{{ book.borrow_count }}</strong>
+                        </div>
+                    </td>
                 </tr>
 
                 {% else %}
 
                 <tr>
-                    <td colspan="3" class="empty-state">
+                    <td colspan="4" class="empty-state">
                         No borrowing data available yet.
                     </td>
                 </tr>
@@ -295,16 +373,23 @@
 <section class="content-card">
 
     <div class="section-heading">
-        <div>
-            <h2>Borrowing Transactions Report</h2>
-            <p>
-                {% if filter_active %}
-                    Showing transactions matching selected date range
-                {% else %}
-                    All recorded borrowing transactions
-                {% endif %}
-            </p>
+        <div class="section-title-group">
+            <span class="section-badge-icon indigo">{{ icon('history') }}</span>
+            <div>
+                <h2>Borrowing Transactions Report</h2>
+                <p>
+                    {% if filter_active %}
+                        Showing transactions matching selected date range
+                    {% else %}
+                        All recorded borrowing transactions
+                    {% endif %}
+                </p>
+            </div>
         </div>
+
+        <span class="result-count-pill">
+            {{ filtered_borrowings | length }} record{% if filtered_borrowings | length != 1 %}s{% endif %}
+        </span>
     </div>
 
     <div class="table-wrapper">
@@ -328,12 +413,12 @@
                 {% for borrowing in filtered_borrowings %}
 
                 <tr>
-                    <td>{{ borrowing.borrowing_id }}</td>
-                    <td>{{ borrowing.book_title }}</td>
+                    <td><span class="id-pill">#{{ borrowing.borrowing_id }}</span></td>
+                    <td><strong>{{ borrowing.book_title }}</strong></td>
                     <td>{{ borrowing.member_name }}</td>
-                    <td>{{ borrowing.borrow_date }}</td>
-                    <td>{{ borrowing.due_date }}</td>
-                    <td>{{ borrowing.return_date if borrowing.return_date else "—" }}</td>
+                    <td class="num-cell">{{ borrowing.borrow_date }}</td>
+                    <td class="num-cell">{{ borrowing.due_date }}</td>
+                    <td class="num-cell">{{ borrowing.return_date if borrowing.return_date else "—" }}</td>
                     <td>
                         {% if borrowing.status == "Returned" %}
                             <span class="status returned">Returned</span>
@@ -396,7 +481,13 @@
     }
 
     Chart.defaults.color = "#475569";
-    const gridColor = "rgba(148, 163, 184, 0.22)";
+    Chart.defaults.font.family = '"Inter", "Segoe UI", system-ui, sans-serif';
+    const gridColor = "rgba(148, 163, 184, 0.20)";
+    const tooltipTheme = {
+        backgroundColor: "rgba(15, 23, 42, 0.90)",
+        padding: 10,
+        cornerRadius: 10
+    };
 
     const monthlyCanvas = document.getElementById("monthlyActivityChart");
     if (monthlyCanvas && reportData.monthly.labels.length > 0) {
@@ -408,7 +499,7 @@
                     {
                         label: "Borrowings",
                         data: reportData.monthly.borrowings,
-                        backgroundColor: "rgba(37, 99, 235, 0.78)",
+                        backgroundColor: "rgba(37, 99, 235, 0.80)",
                         borderColor: "#2563eb",
                         borderWidth: 1,
                         borderRadius: 8
@@ -416,7 +507,7 @@
                     {
                         label: "Returns",
                         data: reportData.monthly.returns,
-                        backgroundColor: "rgba(14, 165, 233, 0.72)",
+                        backgroundColor: "rgba(14, 165, 233, 0.74)",
                         borderColor: "#0ea5e9",
                         borderWidth: 1,
                         borderRadius: 8
@@ -426,6 +517,15 @@
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                interaction: { mode: "index", intersect: false },
+                plugins: {
+                    legend: {
+                        position: "top",
+                        align: "end",
+                        labels: { usePointStyle: true, boxWidth: 8 }
+                    },
+                    tooltip: tooltipTheme
+                },
                 scales: {
                     x: { grid: { display: false } },
                     y: {
@@ -453,19 +553,24 @@
                     datasets: [{
                         data: statusValues,
                         backgroundColor: [
-                            "rgba(245, 158, 11, 0.85)",
-                            "rgba(16, 185, 129, 0.85)",
-                            "rgba(220, 38, 38, 0.85)"
+                            "rgba(245, 158, 11, 0.86)",
+                            "rgba(16, 185, 129, 0.86)",
+                            "rgba(239, 68, 68, 0.86)"
                         ],
                         borderWidth: 2,
-                        borderColor: "rgba(255, 255, 255, 0.9)"
+                        borderColor: "rgba(255, 255, 255, 0.92)"
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    cutout: "66%",
                     plugins: {
-                        legend: { position: "bottom" }
+                        legend: {
+                            position: "bottom",
+                            labels: { usePointStyle: true, boxWidth: 8, padding: 14 }
+                        },
+                        tooltip: tooltipTheme
                     }
                 }
             });
@@ -481,7 +586,7 @@
                 datasets: [{
                     label: "Times Borrowed",
                     data: reportData.topBooks.map(function (b) { return b.borrow_count; }),
-                    backgroundColor: "rgba(124, 58, 237, 0.72)",
+                    backgroundColor: "rgba(124, 58, 237, 0.78)",
                     borderColor: "#7c3aed",
                     borderWidth: 1,
                     borderRadius: 8
@@ -500,7 +605,8 @@
                     y: { grid: { display: false } }
                 },
                 plugins: {
-                    legend: { display: false }
+                    legend: { display: false },
+                    tooltip: tooltipTheme
                 }
             }
         });

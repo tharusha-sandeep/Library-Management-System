@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% set active_page = 'users' %}
 
 {% block title %}
@@ -10,7 +11,13 @@
 {% endblock %}
 
 {% block page_subtitle %}
-{% if user %}Update account details, role, or status.{% else %}Create a new system account with role-based permissions.{% endif %}
+{% if user %}Update account details, role, or account activation status.{% else %}Create a new system account with role-based permissions.{% endif %}
+{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('users') }}" class="secondary-button">
+    <span>Back to Users</span>
+</a>
 {% endblock %}
 
 {% block content %}
@@ -19,7 +26,28 @@
 {% set is_last_active_admin = user and user.role == 'admin' and user.is_active == 1 and (active_admin_count | default(1)) <= 1 %}
 {% set lock_admin_privileges = is_self or is_last_active_admin %}
 
-<section class="content-card">
+<section class="content-card form-card-shell">
+
+    <div class="form-card-header">
+        <span class="section-badge-icon purple">{{ icon('users') }}</span>
+        <div>
+            <h2>{% if user %}Account: {{ user.username }}{% else %}Create Operator Account{% endif %}</h2>
+            <p>{% if user %}Passwords are never displayed. Leave password fields blank to preserve current credentials.{% else %}Passwords must be at least 8 characters and are hashed securely with Werkzeug.{% endif %}</p>
+        </div>
+    </div>
+
+    {% if lock_admin_privileges %}
+    <div class="security-notice">
+        {{ icon('lock', 'icon-sm') }}
+        <div>
+            {% if is_self %}
+                <strong>Self-Protection Enabled:</strong> You cannot demote or deactivate your own administrator account.
+            {% else %}
+                <strong>Last Active Admin Protection:</strong> Role and active status are locked because at least one active administrator is required.
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
 
     <form method="POST" class="glass-form user-form">
 
@@ -122,8 +150,9 @@
                         class="password-toggle"
                         data-toggle-password="password"
                         aria-pressed="false"
+                        aria-label="Show password"
                     >
-                        Show
+                        <span class="toggle-label">Show</span>
                     </button>
                 </div>
             </div>
@@ -147,8 +176,9 @@
                         class="password-toggle"
                         data-toggle-password="confirm_password"
                         aria-pressed="false"
+                        aria-label="Show password"
                     >
-                        Show
+                        <span class="toggle-label">Show</span>
                     </button>
                 </div>
             </div>
@@ -157,7 +187,8 @@
 
         <div class="form-buttons">
             <button type="submit" class="primary-button">
-                {% if user %}Update User{% else %}Create User{% endif %}
+                {{ icon('check', 'icon-sm') }}
+                <span>{% if user %}Update User{% else %}Create User{% endif %}</span>
             </button>
 
             <a href="{{ url_for('users') }}" class="secondary-button">

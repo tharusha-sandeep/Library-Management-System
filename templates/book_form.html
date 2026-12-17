@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% set active_page = 'books' %}
 
 {% block title %}
@@ -10,12 +11,26 @@
 {% endblock %}
 
 {% block page_subtitle %}
-{% if book %}Update book information.{% else %}Add a book to your library collection.{% endif %}
+{% if book %}Update catalog metadata and ISBN details.{% else %}Register a new book into the LibraHub collection.{% endif %}
+{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('books') }}" class="secondary-button">
+    <span>Back to Books</span>
+</a>
 {% endblock %}
 
 {% block content %}
 
-<section class="content-card">
+<section class="content-card form-card-shell">
+
+    <div class="form-card-header">
+        <span class="section-badge-icon blue">{{ icon('books') }}</span>
+        <div>
+            <h2>{% if book %}Book Record #{{ book.book_id }}{% else %}New Book Details{% endif %}</h2>
+            <p>{% if book %}Changes take effect immediately across search and borrowing.{% else %}Every new book is automatically marked available for borrowing.{% endif %}</p>
+        </div>
+    </div>
 
     <form method="POST" class="glass-form book-form">
 
@@ -34,35 +49,39 @@
             >
         </div>
 
-        <div class="form-group">
-            <label for="author">Author</label>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="author">Author</label>
 
-            <input
-                type="text"
-                id="author"
-                name="author"
-                placeholder="Enter author name"
-                value="{{ book.author if book else '' }}"
-                required
-            >
-        </div>
+                <input
+                    type="text"
+                    id="author"
+                    name="author"
+                    placeholder="Enter author name"
+                    value="{{ book.author if book else '' }}"
+                    required
+                >
+            </div>
 
-        <div class="form-group">
-            <label for="isbn">ISBN</label>
+            <div class="form-group">
+                <label for="isbn">ISBN</label>
 
-            <input
-                type="text"
-                id="isbn"
-                name="isbn"
-                placeholder="Enter ISBN"
-                value="{{ book.isbn if book else '' }}"
-                required
-            >
+                <input
+                    type="text"
+                    id="isbn"
+                    name="isbn"
+                    placeholder="e.g. 978-0132350884"
+                    value="{{ book.isbn if book else '' }}"
+                    required
+                >
+                <p class="form-hint">Must be unique across all catalog entries.</p>
+            </div>
         </div>
 
         <div class="form-buttons">
             <button type="submit" class="primary-button">
-                {% if book %}Update Book{% else %}Add Book{% endif %}
+                {{ icon('check', 'icon-sm') }}
+                <span>{% if book %}Update Book{% else %}Add Book{% endif %}</span>
             </button>
 
             <a href="{{ url_for('books') }}" class="secondary-button">
