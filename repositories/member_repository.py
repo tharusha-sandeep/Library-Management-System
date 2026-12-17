@@ -67,6 +67,28 @@ class MemberRepository:
             connection.close()
 
     @staticmethod
+    def search_members(keyword):
+
+        connection = get_connection()
+
+        try:
+            cursor = connection.cursor()
+
+            search_value = f"%{keyword}%"
+
+            cursor.execute("""
+                SELECT * FROM members
+                WHERE name LIKE ?
+                   OR email LIKE ?
+                ORDER BY member_id
+            """, (search_value, search_value))
+
+            return [dict(row) for row in cursor.fetchall()]
+
+        finally:
+            connection.close()
+
+    @staticmethod
     def update_member(member_id, name, email):
 
         connection = get_connection()

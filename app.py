@@ -12,9 +12,11 @@ from flask import (
 
 from database import initialize_database
 from models.book import Book
+from models.member import Member
 
 from repositories.dashboard_repository import DashboardRepository
 from repositories.book_repository import BookRepository
+from repositories.member_repository import MemberRepository
 
 
 app = Flask(__name__)
@@ -163,6 +165,157 @@ def delete_book(book_id):
         flash(f"Delete failed: {e}", "error")
 
     return redirect(url_for("books"))
+
+
+# -------------------------
+# View and Search Members
+# -------------------------
+
+@app.route("/members")
+def members():
+
+    keyword = request.args.get("q", "").strip()
+
+    if keyword:
+        all_members = MemberRepository.search_members(keyword)
+    else:
+        all_members = MemberRepository.get_all_members()
+
+    return render_template(
+        "members.html",
+        members=all_members,
+        keyword=keyword
+    )
+
+
+# -------------------------
+# Add New Member
+# -------------------------
+
+@app.route("/members/add", methods=["GET", "POST"])
+def add_member():
+
+    if request.method == "POST":
+
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+
+        if not name or not email:
+            flash("Please fill in all fields.", "error")
+
+            return render_template(
+                "member_form.html",
+                member=None,
+                name=name,
+                email=email
+            )
+
+        new_member = Member(
+            None,
+            name,
+            email
+        )
+
+        try:
+            MemberRepository.add_member(new_member)
+
+            flash("Member added successfully!", "success")
+
+            return redirect(url_for("members"))
+
+        except sqlite3.IntegrityError:
+            flash("This email already exists.", "error")
+
+            return render_template(
+                "member_form.html",
+                member=None,
+                name=name,
+                email=email
+            )
+
+    return render_template("member_form.html", member=None)
+
+
+# -------------------------
+# Edit Member
+# -------------------------
+
+@app.route("/members/edit/<int:member_id>", methods=["GET", "POST"])
+def edit_member(member_id):
+
+    member = MemberRepository.get_member_by_id(member_id)
+
+    if member is None:
+        flash("Member not found.", "error")
+        return redirect(url_for("members"))
+
+    if request.method == "POST":
+
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+
+        if not name or not email:
+            flash("Please fill in all fields.", "error")
+
+            return render_template(
+                "member_form.html",
+                member=member,
+                name=name,
+                email=email
+            )
+
+        try:
+            updated = MemberRepository.update_member(
+                member_id,
+                name,
+                email
+            )
+
+            if updated:
+                flash("Member updated successfully!", "success")
+            else:
+                flash("Member not found.", "error")
+
+            return redirect(url_for("members"))
+
+        except sqlite3.IntegrityError:
+            flash("This email already belongs to another member.", "error")
+
+            return render_template(
+                "member_form.html",
+                member=member,
+                name=name,
+                email=email
+            )
+
+    return render_template("member_form.html", member=member)
+
+
+# -------------------------
+# Delete Member
+# -------------------------
+
+@app.route("/members/delete/<int:member_id>", methods=["POST"])
+def delete_member(member_id):
+
+    try:
+        deleted = MemberRepository.delete_member(member_id)
+
+        if deleted:
+            flash("Member deleted successfully!", "success")
+        else:
+            flash("Member not found.", "error")
+
+    except sqlite3.IntegrityError:
+        flash(
+            "Cannot delete member because they have borrowing history.",
+            "error"
+        )
+
+    except Exception as e:
+        flash(f"Delete failed: {e}", "error")
+
+    return redirect(url_for("members"))
 
 
 if __name__ == "__main__":

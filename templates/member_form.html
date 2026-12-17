@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {% if member %}
+            LibraHub | Edit Member
+        {% else %}
+            LibraHub | Add Member
+        {% endif %}
+    </title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <span>📚</span>
+            <h2>LibraHub</h2>
+        </div>
+
+        <p class="menu-title">MAIN MENU</p>
+
+        <nav>
+            <a href="{{ url_for('dashboard') }}" class="nav-link">▦ Dashboard</a>
+            <a href="{{ url_for('books') }}" class="nav-link">📖 Books</a>
+            <a href="{{ url_for('members') }}" class="nav-link active">👥 Members</a>
+            <a href="#" class="nav-link">🔄 Borrow & Return</a>
+            <a href="#" class="nav-link">📋 Borrowing History</a>
+        </nav>
+
+    </aside>
+
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                {% if member %}
+                    <h1>Edit Member</h1>
+                    <p>Update member information.</p>
+                {% else %}
+                    <h1>Add New Member</h1>
+                    <p>Register a new library member.</p>
+                {% endif %}
+            </div>
+
+        </header>
+
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+
+        <section class="content-card">
+
+            <form method="POST" class="member-form">
+
+                <div class="form-group">
+                    <label for="name">Member Name</label>
+
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        placeholder="Enter member name"
+                        value="{{ name if name is defined else (member.name if member else '') }}"
+                        required
+                    >
+                </div>
+
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter email address"
+                        value="{{ email if email is defined else (member.email if member else '') }}"
+                        required
+                    >
+                </div>
+
+
+                <div class="form-buttons">
+
+                    <button type="submit" class="primary-button">
+
+                        {% if member %}
+                            Update Member
+                        {% else %}
+                            Add Member
+                        {% endif %}
+
+                    </button>
+
+                    <a href="{{ url_for('members') }}" class="secondary-button">
+                        Cancel
+                    </a>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <footer>
+            © 2026 LibraHub. Library Management System.
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>
