@@ -453,5 +453,76 @@ def borrowing_history():
     )
 
 
+# -------------------------
+# Reports
+# -------------------------
+
+@app.route("/reports", methods=["GET"])
+def reports():
+
+    raw_start_date = request.args.get("start_date", "").strip()
+    raw_end_date = request.args.get("end_date", "").strip()
+
+    start_dt = None
+    end_dt = None
+    filter_error = False
+
+    if raw_start_date:
+        try:
+            start_dt = datetime.strptime(raw_start_date, "%Y-%m-%d").date()
+        except ValueError:
+            flash("Invalid start date format. Please use YYYY-MM-DD.", "error")
+            filter_error = True
+
+    if raw_end_date:
+        try:
+            end_dt = datetime.strptime(raw_end_date, "%Y-%m-%d").date()
+        except ValueError:
+            flash("Invalid end date format. Please use YYYY-MM-DD.", "error")
+            filter_error = True
+
+    if start_dt and end_dt and start_dt > end_dt:
+        flash("Start date cannot be after end date.", "error")
+        filter_error = True
+
+    query_start = None if filter_error else (raw_start_date or None)
+    query_end = None if filter_error else (raw_end_date or None)
+
+    try:
+        reports_data = DashboardRepository.get_reports_data(
+            start_date=query_start,
+            end_date=query_end
+        )
+    except sqlite3.Error as e:
+        flash(f"Failed to load reports: {e}", "error")
+        reports_data = {
+            "total_books": 0,
+            "total_members": 0,
+            "borrowed_books": 0,
+            "available_books": 0,
+            "overdue_books": 0,
+            "total_borrowings": 0,
+            "returned_borrowings": 0,
+            "filtered_total_borrowings": 0,
+            "borrowings_this_month": 0,
+            "returns_this_month": 0,
+            "most_borrowed_books": [],
+            "monthly_borrowings": [],
+            "monthly_returns": [],
+            "monthly_chart": {"labels": [], "borrowings": [], "returns": []},
+            "status_distribution": {"Borrowed": 0, "Returned": 0, "Overdue": 0},
+            "filtered_borrowings": []
+        }
+
+    return render_template(
+        "reports.html",
+        **reports_data,
+        start_date=raw_start_date,
+        end_date=raw_end_date,
+        filter_active=bool(query_start or query_end),
+        filter_error=filter_error
+    )
+
+
 if __name__ == "__main__":
     app.run(debug=True)

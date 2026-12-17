@@ -33,6 +33,7 @@
             <a href="{{ url_for('borrow_book') }}" class="nav-link">🔄 Borrow Book</a>
             <a href="{{ url_for('return_book') }}" class="nav-link">↩ Return Book</a>
             <a href="{{ url_for('borrowing_history') }}" class="nav-link">📋 Borrowing History</a>
+            <a href="{{ url_for('reports') }}" class="nav-link">📊 Reports</a>
         </nav>
 
         <div class="sidebar-bottom">
@@ -67,7 +68,7 @@
 
 
         <!-- Statistics -->
-        <section class="stats-grid">
+        <section class="stats-grid stats-grid-3">
 
             <!-- Total Books -->
             <div class="stat-card">
@@ -76,6 +77,7 @@
 
                 <h2>{{ total_books }}</h2>
 
+                <p>Total Books</p>
                 <small>Books in the library</small>
 
             </div>
@@ -88,6 +90,7 @@
 
                 <h2>{{ total_members }}</h2>
 
+                <p>Total Members</p>
                 <small>Registered members</small>
 
             </div>
@@ -100,6 +103,7 @@
 
                 <h2>{{ borrowed_books }}</h2>
 
+                <p>Currently Borrowed Books</p>
                 <small>Currently borrowed</small>
 
             </div>
@@ -112,7 +116,110 @@
 
                 <h2>{{ available_books }}</h2>
 
+                <p>Available Books</p>
                 <small>Ready to borrow</small>
+
+            </div>
+
+
+            <!-- Overdue Books -->
+            <div class="stat-card">
+
+                <div class="stat-icon red">⚠</div>
+
+                <h2>{{ overdue_books }}</h2>
+
+                <p>Overdue Books</p>
+                <small>Past 14-day due date</small>
+
+            </div>
+
+
+            <!-- Total Borrowing Transactions -->
+            <div class="stat-card">
+
+                <div class="stat-icon indigo">📋</div>
+
+                <h2>{{ total_borrowings }}</h2>
+
+                <p>Total Borrowing Transactions</p>
+                <small>Recorded loans</small>
+
+            </div>
+
+        </section>
+
+
+        <!-- Overdue Books -->
+        <section class="content-card">
+
+            <div class="section-heading">
+
+                <div>
+                    <h2>Overdue Books</h2>
+                    <p>Unreturned books past their due date</p>
+                </div>
+
+                <a href="{{ url_for('return_book') }}">Go to Return Book →</a>
+
+            </div>
+
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Book Title</th>
+                            <th>Member Name</th>
+                            <th>Borrowed Date</th>
+                            <th>Due Date</th>
+                            <th>Overdue Days</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for item in overdue_borrowings %}
+
+                        <tr>
+
+                            <td>{{ item.book_title }}</td>
+
+                            <td>{{ item.member_name }}</td>
+
+                            <td>{{ item.borrow_date }}</td>
+
+                            <td>{{ item.due_date }}</td>
+
+                            <td>
+                                <strong>{{ item.overdue_days }} day{% if item.overdue_days != 1 %}s{% endif %}</strong>
+                            </td>
+
+                            <td>
+                                <span class="status overdue">
+                                    Overdue
+                                </span>
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="6">
+                                No overdue books at the moment.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
 
             </div>
 
@@ -129,7 +236,7 @@
                     <p>Latest book transactions</p>
                 </div>
 
-                <a href="{{ url_for('borrowing_history') }}">View all →</a>
+                <a href="{{ url_for('borrowing_history') }}">View All →</a>
 
             </div>
 
@@ -140,9 +247,11 @@
 
                     <thead>
                         <tr>
-                            <th>Member</th>
                             <th>Book Title</th>
-                            <th>Borrow Date</th>
+                            <th>Member Name</th>
+                            <th>Borrowed Date</th>
+                            <th>Due Date</th>
+                            <th>Return Date</th>
                             <th>Status</th>
                         </tr>
                     </thead>
@@ -155,11 +264,11 @@
                         <tr>
 
                             <td>
-                                {{ borrowing.member_name }}
+                                {{ borrowing.book_title }}
                             </td>
 
                             <td>
-                                {{ borrowing.book_title }}
+                                {{ borrowing.member_name }}
                             </td>
 
                             <td>
@@ -167,11 +276,25 @@
                             </td>
 
                             <td>
+                                {{ borrowing.due_date }}
+                            </td>
 
-                                {% if borrowing.return_date %}
+                            <td>
+                                {{ borrowing.return_date if borrowing.return_date else "—" }}
+                            </td>
+
+                            <td>
+
+                                {% if borrowing.status == "Returned" %}
 
                                     <span class="status returned">
                                         Returned
+                                    </span>
+
+                                {% elif borrowing.status == "Overdue" %}
+
+                                    <span class="status overdue">
+                                        Overdue
                                     </span>
 
                                 {% else %}
@@ -189,8 +312,69 @@
                         {% else %}
 
                         <tr>
-                            <td colspan="4">
+                            <td colspan="6">
                                 No borrowing records found.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- Most Borrowed Books -->
+        <section class="content-card">
+
+            <div class="section-heading">
+
+                <div>
+                    <h2>Most Borrowed Books</h2>
+                    <p>Top 5 most popular books</p>
+                </div>
+
+                <a href="{{ url_for('reports') }}">View Reports →</a>
+
+            </div>
+
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Book Title</th>
+                            <th>Author</th>
+                            <th>Times Borrowed</th>
+                        </tr>
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for book in most_borrowed_books %}
+
+                        <tr>
+
+                            <td>{{ book.title }}</td>
+
+                            <td>{{ book.author }}</td>
+
+                            <td><strong>{{ book.borrow_count }}</strong></td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="3">
+                                No borrowing data available yet.
                             </td>
                         </tr>
 

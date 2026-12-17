@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LibraHub | Reports</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <span>📚</span>
+            <h2>LibraHub</h2>
+        </div>
+
+        <p class="menu-title">MAIN MENU</p>
+
+        <nav>
+            <a href="{{ url_for('dashboard') }}" class="nav-link">▦ Dashboard</a>
+            <a href="{{ url_for('books') }}" class="nav-link">📖 Books</a>
+            <a href="{{ url_for('members') }}" class="nav-link">👥 Members</a>
+            <a href="{{ url_for('borrow_book') }}" class="nav-link">🔄 Borrow Book</a>
+            <a href="{{ url_for('return_book') }}" class="nav-link">↩ Return Book</a>
+            <a href="{{ url_for('borrowing_history') }}" class="nav-link">📋 Borrowing History</a>
+            <a href="{{ url_for('reports') }}" class="nav-link active">📊 Reports</a>
+        </nav>
+
+    </aside>
+
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <h1>Library Reports</h1>
+                <p>Statistics, trends, and borrowing insights from SQLite data.</p>
+            </div>
+
+            <a href="{{ url_for('borrowing_history') }}"
+               class="secondary-button">
+                📋 Borrowing History
+            </a>
+
+        </header>
+
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+
+        <!-- Date Filter -->
+        <section class="content-card">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Filter Borrowing Reports</h2>
+                    <p>Filter charts and transactions by borrowing date range</p>
+                </div>
+            </div>
+
+            <form method="GET"
+                  action="{{ url_for('reports') }}"
+                  class="filter-form">
+
+                <div class="filter-field">
+                    <label for="start_date">Start Date</label>
+                    <input
+                        type="date"
+                        id="start_date"
+                        name="start_date"
+                        value="{{ start_date }}"
+                    >
+                </div>
+
+                <div class="filter-field">
+                    <label for="end_date">End Date</label>
+                    <input
+                        type="date"
+                        id="end_date"
+                        name="end_date"
+                        value="{{ end_date }}"
+                    >
+                </div>
+
+                <div class="filter-actions">
+                    <button type="submit" class="primary-button">
+                        Apply Filter
+                    </button>
+
+                    <a href="{{ url_for('reports') }}" class="secondary-button">
+                        Reset
+                    </a>
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- General Statistics -->
+        <section class="stats-grid stats-grid-3">
+
+            <div class="stat-card">
+                <div class="stat-icon blue">📚</div>
+                <h2>{{ total_books }}</h2>
+                <p>Total Books</p>
+                <small>Books in collection</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon purple">👥</div>
+                <h2>{{ total_members }}</h2>
+                <p>Total Members</p>
+                <small>Registered library members</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon green">✓</div>
+                <h2>{{ available_books }}</h2>
+                <p>Available Books</p>
+                <small>Ready to borrow</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon orange">📖</div>
+                <h2>{{ borrowed_books }}</h2>
+                <p>Currently Borrowed Books</p>
+                <small>Active loans</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon green">↩</div>
+                <h2>{{ returned_borrowings }}</h2>
+                <p>Returned Transactions</p>
+                <small>Completed returns</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon red">⚠</div>
+                <h2>{{ overdue_books }}</h2>
+                <p>Overdue Books</p>
+                <small>Past 14-day due date</small>
+            </div>
+
+        </section>
+
+
+        <!-- Borrowing Statistics -->
+        <section class="stats-grid stats-grid-3">
+
+            <div class="stat-card">
+                <div class="stat-icon indigo">📋</div>
+                <h2>{{ filtered_total_borrowings if filter_active else total_borrowings }}</h2>
+                <p>Total Borrowing Transactions</p>
+                <small>
+                    {% if filter_active %}
+                        Matching selected date range
+                    {% else %}
+                        All-time borrowing records
+                    {% endif %}
+                </small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon blue">📅</div>
+                <h2>{{ borrowings_this_month }}</h2>
+                <p>Borrowings This Month</p>
+                <small>Issued in current UTC month</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon green">📦</div>
+                <h2>{{ returns_this_month }}</h2>
+                <p>Returns This Month</p>
+                <small>Returned in current UTC month</small>
+            </div>
+
+        </section>
+
+
+        <!-- Visual Charts -->
+        <section class="charts-grid">
+
+            <!-- Monthly Borrowing Activity -->
+            <div class="content-card chart-card chart-card-wide">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Monthly Borrowing Activity</h2>
+                        <p>Monthly borrowings and returns</p>
+                    </div>
+                </div>
+
+                {% if monthly_chart.labels %}
+                    <div class="chart-container">
+                        <canvas id="monthlyActivityChart"></canvas>
+                    </div>
+                    <div class="chart-fallback" id="monthlyActivityFallback">
+                        <p>Chart preview unavailable offline. Monthly summary:</p>
+                        <ul>
+                            {% for item in monthly_borrowings %}
+                                <li>{{ item.month }}: {{ item.count }} borrowed</li>
+                            {% endfor %}
+                            {% for item in monthly_returns %}
+                                <li>{{ item.month }}: {{ item.count }} returned</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% else %}
+                    <p class="empty-state-text">
+                        No monthly borrowing activity data available.
+                    </p>
+                {% endif %}
+
+            </div>
+
+
+            <!-- Borrowing Status Distribution -->
+            <div class="content-card chart-card">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Borrowing Status Distribution</h2>
+                        <p>Current status breakdown</p>
+                    </div>
+                </div>
+
+                {% set total_status_count = status_distribution.Borrowed + status_distribution.Returned + status_distribution.Overdue %}
+                {% if total_status_count > 0 %}
+                    <div class="chart-container">
+                        <canvas id="statusDistributionChart"></canvas>
+                    </div>
+                    <div class="chart-fallback" id="statusDistributionFallback">
+                        <p>Chart preview unavailable offline. Status summary:</p>
+                        <ul>
+                            <li>Borrowed: {{ status_distribution.Borrowed }}</li>
+                            <li>Returned: {{ status_distribution.Returned }}</li>
+                            <li>Overdue: {{ status_distribution.Overdue }}</li>
+                        </ul>
+                    </div>
+                {% else %}
+                    <p class="empty-state-text">
+                        No borrowing status data available.
+                    </p>
+                {% endif %}
+
+            </div>
+
+
+            <!-- Most Borrowed Books Chart -->
+            <div class="content-card chart-card">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Most Borrowed Books</h2>
+                        <p>Top borrowed titles</p>
+                    </div>
+                </div>
+
+                {% if most_borrowed_books %}
+                    <div class="chart-container">
+                        <canvas id="mostBorrowedChart"></canvas>
+                    </div>
+                    <div class="chart-fallback" id="mostBorrowedFallback">
+                        <p>Chart preview unavailable offline. Top borrowed books:</p>
+                        <ul>
+                            {% for book in most_borrowed_books %}
+                                <li>{{ book.title }} ({{ book.borrow_count }})</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% else %}
+                    <p class="empty-state-text">
+                        No most-borrowed books data available.
+                    </p>
+                {% endif %}
+
+            </div>
+
+        </section>
+
+
+        <!-- Most Borrowed Books Table -->
+        <section class="content-card">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Most Borrowed Books Breakdown</h2>
+                    <p>Top 5 books ranked by borrowing count</p>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Book Title</th>
+                            <th>Author</th>
+                            <th>Times Borrowed</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for book in most_borrowed_books %}
+
+                        <tr>
+                            <td>{{ book.title }}</td>
+                            <td>{{ book.author }}</td>
+                            <td><strong>{{ book.borrow_count }}</strong></td>
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="3">
+                                No borrowing data available yet.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- Borrowing Transactions Report Table -->
+        <section class="content-card">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Borrowing Transactions Report</h2>
+                    <p>
+                        {% if filter_active %}
+                            Showing transactions matching selected date range
+                        {% else %}
+                            All recorded borrowing transactions
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Book Title</th>
+                            <th>Member Name</th>
+                            <th>Borrowed Date</th>
+                            <th>Due Date</th>
+                            <th>Returned Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for borrowing in filtered_borrowings %}
+
+                        <tr>
+                            <td>{{ borrowing.borrowing_id }}</td>
+                            <td>{{ borrowing.book_title }}</td>
+                            <td>{{ borrowing.member_name }}</td>
+                            <td>{{ borrowing.borrow_date }}</td>
+                            <td>{{ borrowing.due_date }}</td>
+                            <td>{{ borrowing.return_date if borrowing.return_date else "—" }}</td>
+                            <td>
+                                {% if borrowing.status == "Returned" %}
+                                    <span class="status returned">Returned</span>
+                                {% elif borrowing.status == "Overdue" %}
+                                    <span class="status overdue">Overdue</span>
+                                {% else %}
+                                    <span class="status borrowed">Borrowed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="7">
+                                No borrowing records found for the selected criteria.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <footer>
+            © 2026 LibraHub. Library Management System.
+        </footer>
+
+    </main>
+
+</div>
+
+<script id="reports-chart-data" type="application/json">
+{{ {
+    "monthly": monthly_chart,
+    "status": status_distribution,
+    "topBooks": most_borrowed_books
+} | tojson }}
+</script>
+
+<!-- External Chart.js CDN dependency with graceful fallback -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    const dataElement = document.getElementById("reports-chart-data");
+    if (!dataElement) {
+        return;
+    }
+
+    const reportData = JSON.parse(dataElement.textContent);
+
+    if (typeof Chart === "undefined") {
+        document.querySelectorAll(".chart-container").forEach(function (el) {
+            el.style.display = "none";
+        });
+        document.querySelectorAll(".chart-fallback").forEach(function (el) {
+            el.style.display = "block";
+        });
+        return;
+    }
+
+    const monthlyCanvas = document.getElementById("monthlyActivityChart");
+    if (monthlyCanvas && reportData.monthly.labels.length > 0) {
+        new Chart(monthlyCanvas, {
+            type: "bar",
+            data: {
+                labels: reportData.monthly.labels,
+                datasets: [
+                    {
+                        label: "Borrowings",
+                        data: reportData.monthly.borrowings,
+                        backgroundColor: "#2563eb",
+                        borderRadius: 6
+                    },
+                    {
+                        label: "Returns",
+                        data: reportData.monthly.returns,
+                        backgroundColor: "#10b981",
+                        borderRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
+                    }
+                }
+            }
+        });
+    }
+
+    const statusCanvas = document.getElementById("statusDistributionChart");
+    if (statusCanvas) {
+        const statusValues = [
+            reportData.status.Borrowed || 0,
+            reportData.status.Returned || 0,
+            reportData.status.Overdue || 0
+        ];
+        if (statusValues.some(function (v) { return v > 0; })) {
+            new Chart(statusCanvas, {
+                type: "doughnut",
+                data: {
+                    labels: ["Borrowed", "Returned", "Overdue"],
+                    datasets: [{
+                        data: statusValues,
+                        backgroundColor: ["#f59e0b", "#059669", "#dc2626"],
+                        borderWidth: 2,
+                        borderColor: "#ffffff"
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: "bottom" }
+                    }
+                }
+            });
+        }
+    }
+
+    const topBooksCanvas = document.getElementById("mostBorrowedChart");
+    if (topBooksCanvas && reportData.topBooks.length > 0) {
+        new Chart(topBooksCanvas, {
+            type: "bar",
+            data: {
+                labels: reportData.topBooks.map(function (b) { return b.title; }),
+                datasets: [{
+                    label: "Times Borrowed",
+                    data: reportData.topBooks.map(function (b) { return b.borrow_count; }),
+                    backgroundColor: "#3b82f6",
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+})();
+</script>
+
+</body>
+</html>
