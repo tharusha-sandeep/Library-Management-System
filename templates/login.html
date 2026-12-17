@@ -19,7 +19,7 @@
 
         <div class="auth-header">
             <div class="auth-logo">
-                <span>📚</span>
+                <span class="logo-mark">📚</span>
                 <h1>LibraHub</h1>
             </div>
             <p>Sign in to manage your library system</p>
@@ -29,7 +29,7 @@
         <!-- Flash Messages -->
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
-                <div class="flash-message {{ category }}">
+                <div class="flash-message {{ category }}" role="alert">
                     {{ message }}
                 </div>
             {% endfor %}
@@ -55,12 +55,22 @@
 
             <div class="form-group">
                 <label for="password">Password</label>
-                {{ form.password(
-                    id="password",
-                    placeholder="Enter your password",
-                    autocomplete="current-password",
-                    required=True
-                ) }}
+                <div class="password-wrapper">
+                    {{ form.password(
+                        id="password",
+                        placeholder="Enter your password",
+                        autocomplete="current-password",
+                        required=True
+                    ) }}
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        data-toggle-password="password"
+                        aria-pressed="false"
+                    >
+                        Show
+                    </button>
+                </div>
             </div>
 
             <button type="submit" class="primary-button auth-submit-button">
@@ -77,6 +87,8 @@
     </section>
 
 </main>
+
+<script src="{{ url_for('static', filename='js/ui.js') }}"></script>
 
 </body>
 </html>

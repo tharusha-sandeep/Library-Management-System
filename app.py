@@ -106,7 +106,7 @@ def load_logged_in_user():
         g.current_user = None
     else:
         user = UserRepository.get_user_by_id(user_id)
-        if user is None:
+        if user is None or not user.get("is_active"):
             session.clear()
             g.current_user = None
         else:
@@ -152,7 +152,7 @@ def login():
     if request.method == "POST":
 
         if form.validate_on_submit():
-            user = UserRepository.verify_user_credentials(
+            user, auth_error = UserRepository.authenticate_user(
                 form.username.data,
                 form.password.data
             )
@@ -167,7 +167,7 @@ def login():
                 flash(f"Welcome back, {user['username']}!", "success")
                 return redirect(safe_next or url_for("dashboard"))
 
-            flash("Invalid username or password.", "error")
+            flash(auth_error or "Invalid username or password.", "error")
         else:
             flash("Please enter both username and password.", "error")
 
@@ -798,6 +798,191 @@ def reports():
         filter_active=bool(query_start or query_end),
         filter_error=filter_error
     )
+
+
+# -------------------------
+# User Management (Admin Only)
+# -------------------------
+
+@app.route("/users", methods=["GET"])
+@login_required
+@role_required("admin")
+def users():
+
+    keyword = request.args.get("q", "").strip()
+
+    if keyword:
+        all_users = UserRepository.search_users(keyword)
+    else:
+        all_users = UserRepository.get_all_users()
+
+    active_admin_count = UserRepository.count_active_admins()
+
+    return render_template(
+        "users.html",
+        users=all_users,
+        keyword=keyword,
+        active_admin_count=active_admin_count
+    )
+
+
+@app.route("/users/add", methods=["GET", "POST"])
+@login_required
+@role_required("admin")
+def add_user():
+
+    if request.method == "POST":
+
+        username = request.form.get("username", "").strip()
+        role = request.form.get("role", "").strip().lower()
+        raw_is_active = request.form.get("is_active", "1").strip()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        form_state = {
+            "username": username,
+            "role": role or "staff",
+            "is_active": raw_is_active
+        }
+
+        if not username or not password or not confirm_password:
+            flash("Please fill in all required fields.", "error")
+            return render_template("user_form.html", user=None, **form_state)
+
+        if password != confirm_password:
+            flash("Passwords do not match.", "error")
+            return render_template("user_form.html", user=None, **form_state)
+
+        try:
+            UserRepository.create_user(
+                username,
+                password,
+                role=role,
+                is_active=raw_is_active
+            )
+
+            flash(f"User '{username}' created successfully!", "success")
+            return redirect(url_for("users"))
+
+        except sqlite3.IntegrityError:
+            flash("This username already exists.", "error")
+            return render_template("user_form.html", user=None, **form_state)
+
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return render_template("user_form.html", user=None, **form_state)
+
+    return render_template(
+        "user_form.html",
+        user=None,
+        username="",
+        role="staff",
+        is_active="1"
+    )
+
+
+@app.route("/users/edit/<int:user_id>", methods=["GET", "POST"])
+@login_required
+@role_required("admin")
+def edit_user(user_id):
+
+    target_user = UserRepository.get_user_by_id(user_id)
+
+    if target_user is None:
+        flash("User not found.", "error")
+        return redirect(url_for("users"))
+
+    if request.method == "POST":
+
+        username = request.form.get("username", "").strip()
+        role = request.form.get("role", "").strip().lower()
+        raw_is_active = request.form.get("is_active", "").strip()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        form_state = {
+            "username": username,
+            "role": role,
+            "is_active": raw_is_active
+        }
+
+        if not username:
+            flash("Username cannot be empty.", "error")
+            return render_template("user_form.html", user=target_user, **form_state)
+
+        if (password or confirm_password) and password != confirm_password:
+            flash("Passwords do not match.", "error")
+            return render_template("user_form.html", user=target_user, **form_state)
+
+        result = UserRepository.update_user(
+            user_id=user_id,
+            username=username,
+            role=role,
+            is_active=raw_is_active,
+            new_password=password or None,
+            acting_user_id=g.current_user["user_id"]
+        )
+
+        if result["success"]:
+            flash(result["message"], "success")
+            return redirect(url_for("users"))
+
+        flash(result["message"], "error")
+        return render_template(
+            "user_form.html",
+            user=target_user,
+            active_admin_count=UserRepository.count_active_admins(),
+            **form_state
+        )
+
+    return render_template(
+        "user_form.html",
+        user=target_user,
+        active_admin_count=UserRepository.count_active_admins(),
+        username=target_user["username"],
+        role=target_user["role"],
+        is_active=str(target_user["is_active"])
+    )
+
+
+@app.route("/users/toggle-status/<int:user_id>", methods=["POST"])
+@login_required
+@role_required("admin")
+def toggle_user_status(user_id):
+
+    target_user = UserRepository.get_user_by_id(user_id)
+
+    if target_user is None:
+        flash("User not found.", "error")
+        return redirect(url_for("users"))
+
+    if "is_active" in request.form:
+        next_status = request.form.get("is_active", "").strip()
+    else:
+        next_status = 0 if target_user["is_active"] else 1
+
+    result = UserRepository.set_user_active_status(
+        user_id=user_id,
+        is_active=next_status,
+        acting_user_id=g.current_user["user_id"]
+    )
+
+    flash(result["message"], "success" if result["success"] else "error")
+    return redirect(url_for("users"))
+
+
+@app.route("/users/delete/<int:user_id>", methods=["POST"])
+@login_required
+@role_required("admin")
+def delete_user(user_id):
+
+    result = UserRepository.delete_user(
+        user_id=user_id,
+        acting_user_id=g.current_user["user_id"]
+    )
+
+    flash(result["message"], "success" if result["success"] else "error")
+    return redirect(url_for("users"))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% set active_page = 'users' %}
+
+{% block title %}LibraHub | User Management{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block page_subtitle %}Manage system accounts, roles, and account activation status.{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('add_user') }}" class="primary-button">
+    + Add New User
+</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- Summary Stats -->
+<section class="stats-grid stats-grid-3">
+
+    <div class="stat-card">
+        <div class="stat-icon blue">🛡</div>
+        <h2>{{ users | length }}</h2>
+        <p>Displayed Users</p>
+        <small>{% if keyword %}Matching "{{ keyword }}"{% else %}Total accounts{% endif %}</small>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon green">✓</div>
+        <h2>{{ users | selectattr('is_active', 'equalto', 1) | list | length }}</h2>
+        <p>Active Accounts</p>
+        <small>Enabled for login</small>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon purple">★</div>
+        <h2>{{ active_admin_count }}</h2>
+        <p>Active Administrators</p>
+        <small>Protected admin access</small>
+    </div>
+
+</section>
+
+
+<!-- Search -->
+<section class="content-card">
+
+    <form method="GET" action="{{ url_for('users') }}" class="search-form">
+
+        <input
+            type="text"
+            name="q"
+            placeholder="Search by username or role..."
+            value="{{ keyword }}"
+        >
+
+        <button type="submit" class="primary-button">
+            Search
+        </button>
+
+        <a href="{{ url_for('users') }}" class="secondary-button">
+            Clear
+        </a>
+
+    </form>
+
+</section>
+
+
+<!-- Users Table -->
+<section class="content-card">
+
+    <div class="section-heading">
+        <div>
+            <h2>System Accounts</h2>
+            <p>All registered library system users</p>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Created At</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for account in users %}
+                {% set is_self = current_user and account.user_id == current_user.user_id %}
+                {% set is_last_active_admin = account.role == 'admin' and account.is_active == 1 and active_admin_count <= 1 %}
+
+                <tr>
+                    <td>{{ account.user_id }}</td>
+
+                    <td>
+                        <strong>{{ account.username }}</strong>
+                        {% if is_self %}
+                            <span class="self-tag">You</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if account.role == 'admin' %}
+                            <span class="role-badge role-admin">Admin</span>
+                        {% else %}
+                            <span class="role-badge role-staff">Staff</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if account.is_active %}
+                            <span class="status active-user">Active</span>
+                        {% else %}
+                            <span class="status inactive-user">Inactive</span>
+                        {% endif %}
+                    </td>
+
+                    <td>{{ account.created_at }}</td>
+
+                    <td>
+                        <div class="table-actions">
+
+                            <a href="{{ url_for('edit_user', user_id=account.user_id) }}"
+                               class="edit-button">
+                                Edit
+                            </a>
+
+                            <form
+                                action="{{ url_for('toggle_user_status', user_id=account.user_id) }}"
+                                method="POST"
+                                {% if not is_self and not is_last_active_admin %}
+                                    data-confirm="Are you sure you want to {{ 'deactivate' if account.is_active else 'activate' }} user '{{ account.username }}'?"
+                                    data-confirm-title="{{ 'Deactivate User' if account.is_active else 'Activate User' }}"
+                                    data-confirm-label="{{ 'Deactivate' if account.is_active else 'Activate' }}"
+                                {% endif %}
+                            >
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button
+                                    type="submit"
+                                    class="{{ 'warning-button' if account.is_active else 'secondary-button' }}"
+                                    {% if is_self or (account.is_active and is_last_active_admin) %}
+                                        disabled
+                                        title="{{ 'You cannot deactivate your own account.' if is_self else 'Cannot deactivate the last active administrator.' }}"
+                                    {% endif %}
+                                >
+                                    {{ 'Deactivate' if account.is_active else 'Activate' }}
+                                </button>
+                            </form>
+
+                            <form
+                                action="{{ url_for('delete_user', user_id=account.user_id) }}"
+                                method="POST"
+                                {% if not is_self and not is_last_active_admin %}
+                                    data-confirm="Are you sure you want to permanently delete user '{{ account.username }}'?"
+                                    data-confirm-title="Delete User"
+                                    data-confirm-variant="danger"
+                                    data-confirm-label="Delete"
+                                {% endif %}
+                            >
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button
+                                    type="submit"
+                                    class="delete-button"
+                                    {% if is_self or is_last_active_admin %}
+                                        disabled
+                                        title="{{ 'You cannot delete your own account.' if is_self else 'Cannot delete the last active administrator.' }}"
+                                    {% endif %}
+                                >
+                                    Delete
+                                </button>
+                            </form>
+
+                        </div>
+                    </td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="6" class="empty-state">
+                        No users found.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}

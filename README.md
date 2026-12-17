@@ -15,7 +15,9 @@ A Library Management System built using Python, Flask, Object-Oriented Programmi
 
 ## Features
 
+- Glassmorphism Responsive UI (Frosted glass cards, gradient accents, mobile drawer, confirmation modals)
 - Authentication & Session Security (Login, POST Logout, CSRF Protection, Role-Based Access)
+- User Management (Admin CRUD, Role Assignment, Account Activation/Deactivation, Last-Admin Protection)
 - Admin Dashboard & Overdue Monitoring
 - Book Management (CRUD & Search)
 - Member Management (CRUD & Search)

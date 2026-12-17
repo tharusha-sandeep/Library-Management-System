@@ -173,7 +173,7 @@ def run_tests():
     assert "Clean Code" in return_html
     assert "Kasun Perera" in return_html
     assert expected_due_date in return_html
-    assert "return confirm(" in return_html
+    assert "data-confirm=" in return_html
 
     # 8. A borrowed book can be returned
     assert client.get(f"/return/{borrowing_id}").status_code == 405

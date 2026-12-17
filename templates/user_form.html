@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% set active_page = 'users' %}
+
+{% block title %}
+{% if user %}LibraHub | Edit User{% else %}LibraHub | Add User{% endif %}
+{% endblock %}
+
+{% block page_title %}
+{% if user %}Edit User{% else %}Add New User{% endif %}
+{% endblock %}
+
+{% block page_subtitle %}
+{% if user %}Update account details, role, or status.{% else %}Create a new system account with role-based permissions.{% endif %}
+{% endblock %}
+
+{% block content %}
+
+{% set is_self = current_user and user and user.user_id == current_user.user_id %}
+{% set is_last_active_admin = user and user.role == 'admin' and user.is_active == 1 and (active_admin_count | default(1)) <= 1 %}
+{% set lock_admin_privileges = is_self or is_last_active_admin %}
+
+<section class="content-card">
+
+    <form method="POST" class="glass-form user-form">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+            <label for="username">Username</label>
+
+            <input
+                type="text"
+                id="username"
+                name="username"
+                placeholder="Enter username"
+                value="{{ username }}"
+                autocomplete="off"
+                required
+            >
+        </div>
+
+        <div class="form-row">
+
+            <div class="form-group">
+                <label for="role">Role</label>
+
+                <select
+                    id="role"
+                    name="role"
+                    {% if lock_admin_privileges %}disabled{% endif %}
+                    required
+                >
+                    <option value="staff" {% if role == 'staff' %}selected{% endif %}>
+                        Staff (Standard Operations)
+                    </option>
+                    <option value="admin" {% if role == 'admin' %}selected{% endif %}>
+                        Admin (Full System Access)
+                    </option>
+                </select>
+
+                {% if lock_admin_privileges %}
+                    <input type="hidden" name="role" value="{{ user.role }}">
+                    <p class="form-hint">
+                        {% if is_self %}
+                            You cannot change your own administrator role.
+                        {% else %}
+                            Role locked: at least one active administrator is required.
+                        {% endif %}
+                    </p>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="is_active">Account Status</label>
+
+                <select
+                    id="is_active"
+                    name="is_active"
+                    {% if lock_admin_privileges %}disabled{% endif %}
+                    required
+                >
+                    <option value="1" {% if is_active == '1' %}selected{% endif %}>
+                        Active
+                    </option>
+                    <option value="0" {% if is_active == '0' %}selected{% endif %}>
+                        Inactive
+                    </option>
+                </select>
+
+                {% if lock_admin_privileges %}
+                    <input type="hidden" name="is_active" value="{{ user.is_active }}">
+                    <p class="form-hint">
+                        {% if is_self %}
+                            You cannot deactivate your own account.
+                        {% else %}
+                            Status locked: cannot deactivate the last active administrator.
+                        {% endif %}
+                    </p>
+                {% endif %}
+            </div>
+
+        </div>
+
+        <div class="form-row">
+
+            <div class="form-group">
+                <label for="password">
+                    {% if user %}New Password (Optional){% else %}Password{% endif %}
+                </label>
+
+                <div class="password-wrapper">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="{% if user %}Leave blank to keep current{% else %}Minimum 8 characters{% endif %}"
+                        autocomplete="new-password"
+                        {% if not user %}required{% endif %}
+                    >
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        data-toggle-password="password"
+                        aria-pressed="false"
+                    >
+                        Show
+                    </button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password">
+                    {% if user %}Confirm New Password{% else %}Confirm Password{% endif %}
+                </label>
+
+                <div class="password-wrapper">
+                    <input
+                        type="password"
+                        id="confirm_password"
+                        name="confirm_password"
+                        placeholder="Re-enter password"
+                        autocomplete="new-password"
+                        {% if not user %}required{% endif %}
+                    >
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        data-toggle-password="confirm_password"
+                        aria-pressed="false"
+                    >
+                        Show
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="form-buttons">
+            <button type="submit" class="primary-button">
+                {% if user %}Update User{% else %}Create User{% endif %}
+            </button>
+
+            <a href="{{ url_for('users') }}" class="secondary-button">
+                Cancel
+            </a>
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}
