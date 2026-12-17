@@ -27,11 +27,12 @@
         <p class="menu-title">MAIN MENU</p>
 
         <nav>
-            <a href="/" class="nav-link active">▦ Dashboard</a>
+            <a href="{{ url_for('dashboard') }}" class="nav-link active">▦ Dashboard</a>
             <a href="{{ url_for('books') }}" class="nav-link">📖 Books</a>
             <a href="{{ url_for('members') }}" class="nav-link">👥 Members</a>
-            <a href="#" class="nav-link">🔄 Borrow & Return</a>
-            <a href="#" class="nav-link">📋 Borrowing History</a>
+            <a href="{{ url_for('borrow_book') }}" class="nav-link">🔄 Borrow Book</a>
+            <a href="{{ url_for('return_book') }}" class="nav-link">↩ Return Book</a>
+            <a href="{{ url_for('borrowing_history') }}" class="nav-link">📋 Borrowing History</a>
         </nav>
 
         <div class="sidebar-bottom">
@@ -128,7 +129,7 @@
                     <p>Latest book transactions</p>
                 </div>
 
-                <a href="#">View all →</a>
+                <a href="{{ url_for('borrowing_history') }}">View all →</a>
 
             </div>
 
@@ -219,19 +220,19 @@
 
                 <div class="quick-actions">
 
-                    <a href="#" class="action-button">
+                    <a href="{{ url_for('add_book') }}" class="action-button">
                         ＋ Add New Book
                     </a>
 
-                    <a href="#" class="action-button">
+                    <a href="{{ url_for('add_member') }}" class="action-button">
                         ＋ Register Member
                     </a>
 
-                    <a href="#" class="action-button">
+                    <a href="{{ url_for('borrow_book') }}" class="action-button">
                         ↗ Borrow a Book
                     </a>
 
-                    <a href="#" class="action-button">
+                    <a href="{{ url_for('return_book') }}" class="action-button">
                         ↩ Return a Book
                     </a>
 

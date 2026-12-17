@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LibraHub | Borrow Book</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <span>📚</span>
+            <h2>LibraHub</h2>
+        </div>
+
+        <p class="menu-title">MAIN MENU</p>
+
+        <nav>
+            <a href="{{ url_for('dashboard') }}" class="nav-link">▦ Dashboard</a>
+            <a href="{{ url_for('books') }}" class="nav-link">📖 Books</a>
+            <a href="{{ url_for('members') }}" class="nav-link">👥 Members</a>
+            <a href="{{ url_for('borrow_book') }}" class="nav-link active">🔄 Borrow Book</a>
+            <a href="{{ url_for('return_book') }}" class="nav-link">↩ Return Book</a>
+            <a href="{{ url_for('borrowing_history') }}" class="nav-link">📋 Borrowing History</a>
+        </nav>
+
+    </aside>
+
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <h1>Borrow a Book</h1>
+                <p>Issue an available book to a registered member.</p>
+            </div>
+
+            <a href="{{ url_for('return_book') }}"
+               class="secondary-button">
+                ↩ Return a Book
+            </a>
+
+        </header>
+
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+
+        <section class="content-card">
+
+            <form method="POST"
+                  action="{{ url_for('borrow_book') }}"
+                  class="borrow-form">
+
+                <div class="form-group">
+                    <label for="member_id">Member</label>
+
+                    <select id="member_id" name="member_id" required>
+                        <option value="">-- Select a member --</option>
+                        {% for member in members %}
+                            <option
+                                value="{{ member.member_id }}"
+                                {% if selected_member_id == member.member_id|string %}selected{% endif %}
+                            >
+                                {{ member.name }} ({{ member.email }})
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    {% if not members %}
+                        <p class="form-hint">
+                            No registered members found. Register a member before borrowing.
+                        </p>
+                    {% endif %}
+                </div>
+
+
+                <div class="form-group">
+                    <label for="book_id">Available Book</label>
+
+                    <select id="book_id" name="book_id" required>
+                        <option value="">-- Select an available book --</option>
+                        {% for book in books %}
+                            <option
+                                value="{{ book.book_id }}"
+                                {% if selected_book_id == book.book_id|string %}selected{% endif %}
+                            >
+                                {{ book.title }} — {{ book.author }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    {% if not books %}
+                        <p class="form-hint">
+                            No available books in the library right now.
+                        </p>
+                    {% endif %}
+                </div>
+
+
+                <div class="form-row">
+
+                    <div class="form-group">
+                        <label for="borrow_date">Borrow Date</label>
+
+                        <input
+                            type="text"
+                            id="borrow_date"
+                            value="{{ borrow_date }}"
+                            readonly
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="due_date">Due Date (14 Days)</label>
+
+                        <input
+                            type="text"
+                            id="due_date"
+                            value="{{ due_date }}"
+                            readonly
+                        >
+                    </div>
+
+                </div>
+
+
+                <div class="form-buttons">
+
+                    <button type="submit" class="primary-button">
+                        Borrow Book
+                    </button>
+
+                    <a href="{{ url_for('dashboard') }}" class="secondary-button">
+                        Cancel
+                    </a>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <footer>
+            © 2026 LibraHub. Library Management System.
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>

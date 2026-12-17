@@ -1,5 +1,6 @@
 
 import sqlite3
+from datetime import datetime, timedelta, timezone
 
 from flask import (
     Flask,
@@ -17,6 +18,7 @@ from models.member import Member
 from repositories.dashboard_repository import DashboardRepository
 from repositories.book_repository import BookRepository
 from repositories.member_repository import MemberRepository
+from repositories.borrowing_repository import BorrowingRepository
 
 
 app = Flask(__name__)
@@ -316,6 +318,139 @@ def delete_member(member_id):
         flash(f"Delete failed: {e}", "error")
 
     return redirect(url_for("members"))
+
+
+def _get_borrow_form_context(selected_member_id="", selected_book_id=""):
+    """Build template context for the borrow book form."""
+    now_utc = datetime.now(timezone.utc)
+    due_utc = now_utc + timedelta(
+        days=BorrowingRepository.DEFAULT_BORROW_DAYS
+    )
+    available_books = [
+        book for book in BookRepository.get_all_books()
+        if book["is_available"]
+    ]
+
+    return {
+        "members": MemberRepository.get_all_members(),
+        "books": available_books,
+        "borrow_date": now_utc.strftime("%Y-%m-%d"),
+        "due_date": due_utc.strftime("%Y-%m-%d"),
+        "selected_member_id": str(selected_member_id),
+        "selected_book_id": str(selected_book_id)
+    }
+
+
+# -------------------------
+# Borrow Book
+# -------------------------
+
+@app.route("/borrow", methods=["GET", "POST"])
+def borrow_book():
+
+    if request.method == "POST":
+
+        raw_member_id = request.form.get("member_id", "").strip()
+        raw_book_id = request.form.get("book_id", "").strip()
+
+        if not raw_member_id or not raw_book_id:
+            flash("Please select both a member and a book.", "error")
+
+            return render_template(
+                "borrow_book.html",
+                **_get_borrow_form_context(raw_member_id, raw_book_id)
+            )
+
+        try:
+            member_id = int(raw_member_id)
+            book_id = int(raw_book_id)
+        except ValueError:
+            flash("Invalid member or book selection.", "error")
+
+            return render_template(
+                "borrow_book.html",
+                **_get_borrow_form_context(raw_member_id, raw_book_id)
+            )
+
+        try:
+            result = BorrowingRepository.borrow_book(member_id, book_id)
+
+            if result["success"]:
+                flash(result["message"], "success")
+                return redirect(url_for("borrow_book"))
+
+            flash(result["message"], "error")
+
+            return render_template(
+                "borrow_book.html",
+                **_get_borrow_form_context(raw_member_id, raw_book_id)
+            )
+
+        except sqlite3.Error as e:
+            flash(f"Borrowing failed: {e}", "error")
+
+            return render_template(
+                "borrow_book.html",
+                **_get_borrow_form_context(raw_member_id, raw_book_id)
+            )
+
+    return render_template(
+        "borrow_book.html",
+        **_get_borrow_form_context()
+    )
+
+
+# -------------------------
+# Return Book
+# -------------------------
+
+@app.route("/return", methods=["GET"])
+def return_book():
+
+    active_borrowings = BorrowingRepository.get_active_borrowings()
+
+    return render_template(
+        "return_book.html",
+        borrowings=active_borrowings
+    )
+
+
+@app.route("/return/<int:borrowing_id>", methods=["POST"])
+def process_return(borrowing_id):
+
+    try:
+        result = BorrowingRepository.return_book_by_id(borrowing_id)
+
+        if result["success"]:
+            flash(result["message"], "success")
+        else:
+            flash(result["message"], "error")
+
+    except sqlite3.Error as e:
+        flash(f"Return failed: {e}", "error")
+
+    return redirect(url_for("return_book"))
+
+
+# -------------------------
+# Borrowing History
+# -------------------------
+
+@app.route("/borrowing-history", methods=["GET"])
+def borrowing_history():
+
+    keyword = request.args.get("q", "").strip()
+
+    if keyword:
+        records = BorrowingRepository.search_borrowing_history(keyword)
+    else:
+        records = BorrowingRepository.get_borrowing_history()
+
+    return render_template(
+        "borrowing_history.html",
+        borrowings=records,
+        keyword=keyword
+    )
 
 
 if __name__ == "__main__":

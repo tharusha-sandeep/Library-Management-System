@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LibraHub | Return Book</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <span>📚</span>
+            <h2>LibraHub</h2>
+        </div>
+
+        <p class="menu-title">MAIN MENU</p>
+
+        <nav>
+            <a href="{{ url_for('dashboard') }}" class="nav-link">▦ Dashboard</a>
+            <a href="{{ url_for('books') }}" class="nav-link">📖 Books</a>
+            <a href="{{ url_for('members') }}" class="nav-link">👥 Members</a>
+            <a href="{{ url_for('borrow_book') }}" class="nav-link">🔄 Borrow Book</a>
+            <a href="{{ url_for('return_book') }}" class="nav-link active">↩ Return Book</a>
+            <a href="{{ url_for('borrowing_history') }}" class="nav-link">📋 Borrowing History</a>
+        </nav>
+
+    </aside>
+
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <h1>Return a Book</h1>
+                <p>Process returns for currently borrowed books.</p>
+            </div>
+
+            <a href="{{ url_for('borrow_book') }}"
+               class="primary-button">
+                + Borrow a Book
+            </a>
+
+        </header>
+
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+
+        <!-- Active Borrowings Table -->
+        <section class="content-card">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Currently Borrowed Books</h2>
+                    <p>Active loans waiting to be returned</p>
+                </div>
+
+                <a href="{{ url_for('borrowing_history') }}">
+                    View history →
+                </a>
+            </div>
+
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Borrowing ID</th>
+                            <th>Book Title</th>
+                            <th>Member Name</th>
+                            <th>Borrowed Date</th>
+                            <th>Due Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for borrowing in borrowings %}
+
+                        <tr>
+
+                            <td>{{ borrowing.borrowing_id }}</td>
+
+                            <td>{{ borrowing.book_title }}</td>
+
+                            <td>{{ borrowing.member_name }}</td>
+
+                            <td>{{ borrowing.borrow_date }}</td>
+
+                            <td>{{ borrowing.due_date }}</td>
+
+                            <td>
+                                {% if borrowing.status == "Overdue" %}
+                                    <span class="status overdue">
+                                        Overdue
+                                    </span>
+                                {% else %}
+                                    <span class="status borrowed">
+                                        Borrowed
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <div class="table-actions">
+
+                                    <form
+                                        action="{{ url_for('process_return', borrowing_id=borrowing.borrowing_id) }}"
+                                        method="POST"
+                                        onsubmit="return confirm('Are you sure you want to return this book?');"
+                                    >
+                                        <button type="submit" class="primary-button">
+                                            Return
+                                        </button>
+                                    </form>
+
+                                </div>
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="7">
+                                No currently borrowed books.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <footer>
+            © 2026 LibraHub. Library Management System.
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>
